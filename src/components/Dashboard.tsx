@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowDownLeft, ArrowUpRight, Bot, Camera, ChevronRight,
   Eye, EyeOff, FileDown, Plus, Search, Sparkles, Wallet, X,
+  Pencil, Save,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { formatAppDate, getAppDateKey } from "@/lib/datetime";
@@ -233,6 +234,43 @@ function TransactionListModal({ type, transactions, onClose, onSelect }: { type:
 function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onClose: () => void; onChanged: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const canEdit = ["MANUAL", "DYNA_AI", "OCR"].includes(item.source);
+  const [editing, setEditing] = useState(false);
+  const [type, setType] = useState(item.type);
+  const [category, setCategory] = useState(item.category);
+  const [amount, setAmount] = useState(String(item.amount));
+  const [date, setDate] = useState(getAppDateKey(new Date(item.date)));
+  const [description, setDescription] = useState(item.description);
+
+  function cancelEditing() {
+    setType(item.type);
+    setCategory(item.category);
+    setAmount(String(item.amount));
+    setDate(getAppDateKey(new Date(item.date)));
+    setDescription(item.description);
+    setError("");
+    setEditing(false);
+  }
+
+  async function save() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/transactions/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, category, amount: Number(amount), date, description }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Perubahan transaksi belum tersimpan.");
+      onChanged();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Perubahan transaksi belum tersimpan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     if (!window.confirm("Hapus transaksi ini?")) return;
     setBusy(true);
@@ -241,7 +279,31 @@ function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onC
     if (!response.ok) { setError(result.error || "Transaksi belum bisa dihapus. Coba lagi."); setBusy(false); return; }
     onChanged();
   }
-  return <Modal onClose={onClose}><div className="p-5"><div className="flex items-start justify-between"><div><p className="text-sm font-bold text-blue-600">{item.type === "INCOME" ? "PEMASUKAN" : "PENGELUARAN"}</p><h2 className="mt-1 text-xl font-black">{item.category}</h2></div><button onClick={onClose} aria-label="Tutup"><X/></button></div><p className="mt-5 text-3xl font-black">{formatRupiah(item.amount)}</p><p className="mt-2 text-sm text-slate-500">{formatAppDate(item.date, { dateStyle: "medium", timeStyle: "short" })}</p><p className="mt-4 rounded-2xl bg-blue-50 p-4 text-sm dark:bg-slate-800">{item.description || "Tidak ada catatan tambahan."}</p>{error&&<p className="mt-3 text-sm text-red-600">{error}</p>}<div className="mt-5 grid grid-cols-2 gap-3"><button onClick={onClose} className="rounded-xl border border-blue-100 py-3 font-bold text-blue-700">Tutup</button><button disabled={busy} onClick={() => void remove()} className="rounded-xl bg-red-50 py-3 font-bold text-red-600 disabled:opacity-50">Hapus</button></div></div></Modal>;
+  return <Modal onClose={onClose}><div className="p-5">
+    <div className="flex items-start justify-between">
+      <div><p className="text-sm font-bold text-blue-600">{type === "INCOME" ? "PEMASUKAN" : "PENGELUARAN"}</p><h2 className="mt-1 text-xl font-black">{editing ? "Edit transaksi" : category}</h2></div>
+      <button onClick={onClose} aria-label="Tutup"><X/></button>
+    </div>
+    {editing ? <div className="mt-4 grid grid-cols-2 gap-3">
+      <label className="text-xs font-bold text-slate-500">Tipe<select value={type} onChange={(event) => setType(event.target.value as Transaction["type"])} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></label>
+      <label className="text-xs font-bold text-slate-500">Nominal<input type="number" min="1" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
+      <label className="col-span-2 text-xs font-bold text-slate-500">Kategori<input value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
+      <label className="col-span-2 text-xs font-bold text-slate-500">Tanggal<input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
+      <label className="col-span-2 text-xs font-bold text-slate-500">Catatan<input value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
+    </div> : <>
+      <p className="mt-5 text-3xl font-black">{formatRupiah(item.amount)}</p>
+      <p className="mt-2 text-sm text-slate-500">{formatAppDate(item.date, { dateStyle: "medium", timeStyle: "short" })}</p>
+      <p className="mt-4 rounded-2xl bg-blue-50 p-4 text-sm dark:bg-slate-800">{item.description || "Tidak ada catatan tambahan."}</p>
+      {!canEdit && <p className="mt-3 text-xs text-slate-500">Catatan yang terhubung ke tabungan atau kredit dikelola dari menu terkait.</p>}
+    </>}
+    {error&&<p className="mt-3 text-sm text-red-600">{error}</p>}
+    <div className="mt-5 grid grid-cols-2 gap-3">
+      <button onClick={editing ? cancelEditing : onClose} className="rounded-xl border border-blue-100 py-3 font-bold text-blue-700">{editing ? "Batal" : "Tutup"}</button>
+      {editing
+        ? <button disabled={busy || !category.trim() || Number(amount) <= 0 || !date} onClick={() => void save()} className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50"><Save size={16}/>{busy ? "Menyimpan…" : "Simpan perubahan"}</button>
+        : <div className={`grid ${canEdit ? "grid-cols-2" : "grid-cols-1"} gap-2`}>{canEdit && <button disabled={busy} onClick={() => setEditing(true)} className="flex items-center justify-center gap-1 rounded-xl bg-blue-50 py-3 text-sm font-bold text-blue-700 disabled:opacity-50"><Pencil size={15}/>Edit</button>}<button disabled={busy} onClick={() => void remove()} className="rounded-xl bg-red-50 py-3 font-bold text-red-600 disabled:opacity-50">Hapus</button></div>}
+    </div>
+  </div></Modal>;
 }
 
 function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {

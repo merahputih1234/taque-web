@@ -6,6 +6,12 @@ import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
 
 const RequestSchema = z.object({ message: z.string().trim().min(2).max(500) });
 
+function isFinanceResetRequest(message: string) {
+  const normalized = message.normalize("NFKC").trim().toLocaleLowerCase("id-ID").replace(/[.!?]+$/, "");
+  return /^(?:(?:tolong|bisa)\s+)?(?:reset|mulai ulang)\s+(?:(?:semua|seluruh)\s+)?(?:data\s+)?keuangan(?:\s+saya)?$/.test(normalized)
+    || /^hapus\s+(?:(?:semua|seluruh)\s+)?data keuangan(?:\s+saya)?$/.test(normalized);
+}
+
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorizedResponse();
@@ -36,17 +42,25 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    if (isFinanceResetRequest(body.message)) {
+      return NextResponse.json({
+        kind: "reset_confirmation",
+        answer: "Aku bisa menghapus catatan transaksi, target tabungan, utang/piutang, dan anggaran. Akun serta profil tetap ada. Penghapusan ini tidak bisa dibatalkan; lanjutkan hanya jika kamu yakin.",
+        ...quota,
+      });
+    }
+
     const result = await parseDynaMessage(body.message);
     if (result.kind === "off_topic") {
       return NextResponse.json(
         {
-          error: "Maaf, aku hanya bisa membantu urusan keuangan seperti pemasukan, pengeluaran, tabungan, budget, atau utang.",
+          error: "Aku belum bisa membantu permintaan itu. Aku bisa bantu catatan keuangan, pertanyaan umum yang aman, atau cara memakai TaQue.",
           ...quota,
         },
         { status: 422 },
       );
     }
-    if (result.kind === "finance_question") {
+    if (result.kind === "finance_question" || result.kind === "general_question") {
       return NextResponse.json({ kind: result.kind, answer: result.answer, ...quota });
     }
     return NextResponse.json({ kind: result.kind, ...result.transaction, ...quota });

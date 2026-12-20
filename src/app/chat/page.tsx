@@ -11,8 +11,17 @@ import DynaRobot3D from "@/components/DynaRobot3D";
 type Draft = { type: "INCOME" | "EXPENSE"; amount: number; date: string; time: string; category: string; description: string; confidence: number };
 type Message = { role: "user" | "assistant"; text: string };
 type DynaQuota = { limit: number; used: number; remaining: number };
+type FinanceResetResult = {
+  deleted: {
+    transactions: number;
+    credits: number;
+    savingsGoals: number;
+    budgetLimits: number;
+    notifications: number;
+  };
+};
 const examples = ["makan seblak 15k", "dapet duit 100k", "beli bensin 25 ribu"];
-const initialGreeting = "Hai! Aku bisa bantu catat transaksi atau jawab pertanyaan seputar keuangan. Topik lain belum bisa, ya.";
+const initialGreeting = "Hai! Aku bisa bantu catat transaksi, mengatur keuangan, menjawab pertanyaan, atau ngobrol ringan.";
 
 function isDynaQuota(value: unknown): value is DynaQuota {
   if (typeof value !== "object" || value === null) return false;
@@ -21,9 +30,26 @@ function isDynaQuota(value: unknown): value is DynaQuota {
     && "remaining" in value && typeof value.remaining === "number";
 }
 
+function isFinanceResetResult(value: unknown): value is FinanceResetResult {
+  if (typeof value !== "object" || value === null || !("deleted" in value)) return false;
+  const deleted = value.deleted;
+  return typeof deleted === "object" && deleted !== null
+    && "transactions" in deleted && typeof deleted.transactions === "number"
+    && "credits" in deleted && typeof deleted.credits === "number"
+    && "savingsGoals" in deleted && typeof deleted.savingsGoals === "number"
+    && "budgetLimits" in deleted && typeof deleted.budgetLimits === "number"
+    && "notifications" in deleted && typeof deleted.notifications === "number";
+}
+
+function getResponseError(value: unknown, fallback: string) {
+  return typeof value === "object" && value !== null && "error" in value && typeof value.error === "string"
+    ? value.error
+    : fallback;
+}
+
 function getSpeechPreview(message: string) {
   const characters = Array.from(message.replace(/\s+/g, " ").trim());
-  return characters.length > 64 ? `${characters.slice(0, 63).join("").trimEnd()}…` : characters.join("");
+  return characters.length > 36 ? `${characters.slice(0, 35).join("").trimEnd()}…` : characters.join("");
 }
 
 export default function ChatPage() {
@@ -36,6 +62,8 @@ export default function ChatPage() {
   const [quotaLoading, setQuotaLoading] = useState(true);
   const [quotaError, setQuotaError] = useState("");
   const [error, setError] = useState("");
+  const [resetRequested, setResetRequested] = useState(false);
+  const [resetConfirmation, setResetConfirmation] = useState("");
   const [saved, setSaved] = useState(false);
   const [budgetWarning, setBudgetWarning] = useState("");
   const [ocrOpen, setOcrOpen] = useState(false);
@@ -63,7 +91,7 @@ export default function ChatPage() {
 
   async function parse(message: string) {
     const clean = message.trim();
-    if (!clean || busy) return;
+    if (!clean || busy || resetRequested) return;
     if (quotaError || quotaLoading) return;
     if (quota.remaining === 0) {
       const message = `Jatah ${quota.limit} chat hari ini sudah habis. Coba lagi besok, ya.`;
@@ -75,6 +103,8 @@ export default function ChatPage() {
     setError("");
     setSaved(false);
     setDraft(null);
+    setResetRequested(false);
+    setResetConfirmation("");
     setMessages((current) => [...current, { role: "user", text: clean }]);
     setBusy(true);
     setDynaSpeech("Sebentar, aku cek catatanmu…");
@@ -83,7 +113,13 @@ export default function ChatPage() {
       const result = await response.json();
       if (isDynaQuota(result)) setQuota(result);
       if (!response.ok) throw new Error(result.error || "Dyna belum bisa memahami catatan itu. Coba tulis jumlah dan keperluannya.");
-      if (result.kind === "finance_question") {
+      if (result.kind === "reset_confirmation") {
+        setResetRequested(true);
+        setMessages((current) => [...current, { role: "assistant", text: result.answer }]);
+        setDynaSpeech(getSpeechPreview(result.answer));
+        return;
+      }
+      if (result.kind === "finance_question" || result.kind === "general_question") {
         setMessages((current) => [...current, { role: "assistant", text: result.answer }]);
         setDynaSpeech(getSpeechPreview(result.answer));
         return;
@@ -132,6 +168,33 @@ export default function ChatPage() {
     }
   }
 
+  async function resetFinances() {
+    if (resetConfirmation !== "RESET KEUANGAN" || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/finance/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: "RESET_KEUANGAN" }),
+      });
+      const result: unknown = await response.json();
+      if (!response.ok) throw new Error(getResponseError(result, "Data keuangan belum bisa direset."));
+      if (!isFinanceResetResult(result)) throw new Error("Respons reset tidak dikenali. Muat ulang halaman untuk memastikan data.");
+      const message = `Reset berhasil. ${result.deleted.transactions} transaksi, ${result.deleted.savingsGoals} target tabungan, dan ${result.deleted.credits} utang/piutang dihapus. Profil serta akun tetap ada.`;
+      setResetRequested(false);
+      setResetConfirmation("");
+      setMessages((current) => [...current, { role: "assistant", text: message }]);
+      setDynaSpeech(getSpeechPreview(message));
+    } catch (resetError) {
+      const message = resetError instanceof Error ? resetError.message : "Data keuangan belum bisa direset.";
+      setError(message);
+      setDynaSpeech(getSpeechPreview(message));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void parse(text);
@@ -144,16 +207,16 @@ export default function ChatPage() {
     </header>
     <div className="glass-panel glass-tint-brand mb-3 grid grid-cols-[minmax(0,1fr)_minmax(7rem,9rem)] items-center gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-white shadow-lg shadow-blue-600/15 sm:mb-4 sm:p-5">
       <div className="min-w-0"><p className="inline-flex items-center gap-2 font-extrabold"><Sparkles size={17}/> Ngobrol soal keuangan</p><p className="mt-1 text-sm text-blue-100">Tanya soal keuangan atau catat transaksi. Periksa dulu sebelum transaksi disimpan.</p><span className="mt-3 inline-flex rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90">Dyna AI · siap mendengarkan</span></div>
-      <div className="relative flex h-40 min-w-0 items-end justify-center pt-12 sm:h-52">
+      <div className="relative flex h-48 min-w-0 items-end justify-center pt-16 sm:h-60 sm:pt-16">
         <DynaRobot3D className="h-32 w-28 shrink-0 sm:h-44 sm:w-36" label="Dyna, robot asisten chat keuangan" />
-        <div role="status" aria-live="polite" className="dyna-speech-bubble absolute right-0 top-0 z-10 max-w-full rounded-2xl bg-white px-2.5 py-2 text-[10px] font-bold leading-4 text-slate-800 shadow-lg ring-1 ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-700">{getSpeechPreview(dynaSpeech)}</div>
+        <div role="status" aria-live="polite" className="dyna-speech-bubble absolute right-0 top-0 z-10 rounded-2xl bg-white px-2.5 py-2 text-[10px] font-bold leading-4 text-slate-800 shadow-lg ring-1 ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-700">{getSpeechPreview(dynaSpeech)}</div>
       </div>
     </div>
     <div className="mb-3 flex flex-wrap gap-2 sm:mb-4">
       {examples.map((example) => (
-        <button key={example} disabled={busy || quotaLoading || !!quotaError || quota.remaining === 0} onClick={() => void parse(example)} className="rounded-full border border-blue-100 bg-white px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300">“{example}”</button>
+        <button key={example} disabled={busy || resetRequested || quotaLoading || !!quotaError || quota.remaining === 0} onClick={() => void parse(example)} className="rounded-full border border-blue-100 bg-white px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300">“{example}”</button>
       ))}
-      <button type="button" onClick={() => setOcrOpen(true)} className="glass-panel glass-tint-teal inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-sky-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200"><Camera size={15}/>Scan struk</button>
+      <button type="button" disabled={busy || resetRequested} onClick={() => setOcrOpen(true)} className="glass-panel glass-tint-teal inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-sky-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200"><Camera size={15}/>Scan struk</button>
     </div>
     <section aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-3xl border border-blue-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><p className={`glass-chat-bubble max-w-[85%] rounded-2xl px-4 py-3 text-sm ${message.role === "user" ? "glass-chat-user rounded-br-md" : "glass-chat-assistant rounded-bl-md"}`}>{message.text}</p></div>)}
@@ -172,17 +235,28 @@ export default function ChatPage() {
         <div className="mt-4 flex items-center justify-between gap-3"><span className="text-lg font-black text-blue-700 dark:text-blue-300">{draft.type === "INCOME" ? <ArrowDownLeft className="mr-1 inline"/> : <ArrowUpRight className="mr-1 inline"/>}{formatRupiah(draft.amount)}</span><button disabled={busy || draft.amount <= 0 || !draft.category} onClick={() => void confirm()} className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Check size={17}/>Konfirmasi & Simpan</button></div>
         {budgetWarning && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><b>Melewati limit budget</b><p className="mt-1">{budgetWarning}</p><button disabled={busy} onClick={() => void confirm(true)} className="mt-2 rounded-lg bg-amber-500 px-3 py-2 font-bold text-white disabled:opacity-50">Tetap catat</button></div>}
       </div>}
+      {resetRequested && <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-red-50 p-4 text-red-950 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100">
+        <h2 className="font-extrabold">Reset seluruh data keuangan?</h2>
+        <p className="mt-1 text-sm">Ini menghapus transaksi, target tabungan, utang/piutang, anggaran, serta notifikasi keuangan secara permanen. Akun dan profil tetap ada.</p>
+        <label className="mt-3 block text-sm font-bold">Ketik RESET KEUANGAN untuk mengonfirmasi
+          <input value={resetConfirmation} onChange={(event) => setResetConfirmation(event.target.value)} autoComplete="off" className="mt-1 w-full rounded-xl border border-red-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-800 dark:bg-slate-950 dark:text-white"/>
+        </label>
+        <div className="mt-3 flex justify-end gap-2">
+          <button type="button" disabled={busy} onClick={() => { setResetRequested(false); setResetConfirmation(""); }} className="rounded-xl border border-red-200 px-3 py-2 text-sm font-bold disabled:opacity-50">Batal</button>
+          <button type="button" disabled={busy || resetConfirmation !== "RESET KEUANGAN"} onClick={() => void resetFinances()} className="rounded-xl bg-red-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "Mereset…" : "Reset keuangan"}</button>
+        </div>
+      </div>}
       {saved && <p className="flex items-center gap-2 text-sm font-bold text-blue-700"><Check size={16}/> Transaksi masuk ke dompet kamu.</p>}
     </section>
     <div className="mb-1 mt-3 flex flex-wrap items-center justify-between gap-1 px-2 text-xs text-slate-500">
-      <span>Dyna hanya membahas keuangan; topik lain ditolak.</span>
+      <span>Dyna membantu transaksi, keuangan, dan pertanyaan umum yang aman.</span>
       <span>{quotaLoading ? "Memuat jatah chat…" : `Sisa ${quota.remaining}/${quota.limit} chat hari ini · reset 00.00 WIB`}</span>
     </div>
     {quotaError && <p role="alert" className="mb-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{quotaError}</p>}
     <form onSubmit={submit} className="mt-1 flex items-center gap-2 rounded-full border border-blue-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white"><Bot size={20}/></span>
-      <input value={text} onChange={(event) => setText(event.target.value)} disabled={quotaLoading || !!quotaError || quota.remaining === 0} placeholder={quota.remaining === 0 ? "Jatah chat hari ini habis" : "Catat uang…"} className="min-w-0 flex-1 bg-transparent px-2 outline-none" maxLength={500}/>
-      <button disabled={busy || quotaLoading || !!quotaError || quota.remaining === 0 || text.trim().length < 2} aria-label="Kirim" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white disabled:bg-slate-300"><Send size={17}/></button>
+      <input value={text} onChange={(event) => setText(event.target.value)} disabled={quotaLoading || !!quotaError || quota.remaining === 0 || resetRequested} placeholder={quota.remaining === 0 ? "Jatah chat hari ini habis" : "Tanya atau catat uang…"} className="min-w-0 flex-1 bg-transparent px-2 outline-none" maxLength={500}/>
+      <button disabled={busy || quotaLoading || !!quotaError || quota.remaining === 0 || resetRequested || text.trim().length < 2} aria-label="Kirim" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white disabled:bg-slate-300"><Send size={17}/></button>
     </form>
     {ocrOpen && <RecordingModal mode="ocr" onClose={() => setOcrOpen(false)} onSaved={() => { setOcrOpen(false); setMessages((current) => [...current, { role: "assistant", text: "Transaksi dari struk sudah dicatat ke dompet." }]); setDynaSpeech("Transaksi dari struk sudah dicatat ke dompet."); }} />}
   </main>;

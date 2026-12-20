@@ -325,14 +325,19 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
 
 .dyna-speech-bubble::after {
   position: absolute;
-  right: 1.25rem;
-  bottom: -0.3rem;
-  width: 0.6rem;
-  height: 0.6rem;
+  right: 1.1rem;
+  bottom: -0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 0 0 0.1rem;
   background: inherit;
   content: "";
   transform: rotate(45deg);
+}
+
+.dyna-speech-bubble {
+  max-width: 9rem;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 767px) {

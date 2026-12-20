@@ -8,7 +8,7 @@ const PatchSchema = z.object({
   type: z.enum(["INCOME","EXPENSE"]).optional(),
   category: z.string().trim().min(1).optional(),
   amount: z.number().positive().optional(),
-  date: z.string().optional(),
+  date: z.string().datetime().or(z.string().date()).optional(),
   description: z.string().optional(),
   isRead: z.boolean().optional(),
 });
