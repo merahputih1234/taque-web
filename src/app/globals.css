@@ -1,8 +1,10 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #f7f6fa;
   --foreground: #241a32;
+  --focus-ring: #704493;
   --mobile-navigation-height: calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }
 
@@ -68,6 +70,14 @@
 .dark {
   --background: #171321;
   --foreground: #f2edf8;
+  --focus-ring: #c8a9ff;
+}
+
+.dark .app-shell-content,
+.dark .glass-panel {
+  --color-slate-400: #cbd5e1;
+  --color-slate-500: #b6c2d2;
+  --color-slate-600: #a5b3c5;
 }
 
 html {
@@ -193,7 +203,7 @@ textarea:focus-visible,
 button:focus-visible,
 a[href]:focus-visible,
 summary:focus-visible {
-  outline: 2px solid rgba(112, 68, 147, 0.62);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -444,7 +454,7 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
 
 .dyna-companion-robot:focus-visible,
 .dyna-companion-action:focus-visible {
-  outline: 3px solid #6d4bb4;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
