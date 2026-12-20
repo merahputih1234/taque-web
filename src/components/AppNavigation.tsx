@@ -12,14 +12,15 @@ const items = [
   { href: "/budget", label: "Budget", mobileLabel: "Budget", icon: SlidersHorizontal },
   { href: "/kredit", label: "Utang & piutang", mobileLabel: "Kredit", icon: CreditCard },
   { href: "/profil", label: "Profil", mobileLabel: "Profil", icon: UserRound },
-  { href: "/welcome", label: "Halaman promosi", mobileLabel: "Promosi", icon: Sparkles },
 ];
 
+const websiteItem = { href: "/welcome", label: "Website utama", mobileLabel: "Website", icon: Sparkles };
 const adminItem = { href: "/admin", label: "Admin", mobileLabel: "Admin", icon: ShieldCheck };
 
 export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
-  const visibleItems = isAdmin ? [...items, adminItem] : items;
+  const desktopItems = isAdmin ? [...items, websiteItem, adminItem] : [...items, websiteItem];
+  const mobileItems = [items[0], items[1], items[3], items[2], items[4], items[5], ...(isAdmin ? [adminItem] : [])];
 
   return (
     <>
@@ -31,7 +32,7 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
 
         <p className="mb-2 px-3 text-[10px] font-extrabold uppercase tracking-[.18em] text-slate-400">Menu utama</p>
         <nav aria-label="Navigasi utama" className="space-y-1.5">
-          {visibleItems.map(({ href, label, icon: Icon }) => {
+          {desktopItems.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/" && pathname.startsWith(href));
             return (
               <Link
@@ -59,21 +60,28 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
         </div>
       </aside>
 
-      <nav aria-label="Navigasi bawah" className={`glass-panel fixed inset-x-0 bottom-0 z-30 grid ${isAdmin ? "grid-cols-7" : "grid-cols-6"} border-t border-blue-100/80 bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),7px)] pt-1.5 shadow-[0_-8px_24px_-24px_rgba(54,24,76,.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900 md:hidden`}>
-        {visibleItems.map(({ href, label, mobileLabel, icon: Icon }) => {
+      <nav aria-label="Navigasi bawah" className={`mobile-app-nav glass-panel fixed inset-x-0 bottom-0 z-30 grid ${isAdmin ? "grid-cols-7" : "grid-cols-6"} border-t border-blue-100/80 bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),7px)] pt-1.5 shadow-[0_-8px_24px_-24px_rgba(54,24,76,.5)] backdrop-blur dark:border-slate-800 dark:bg-slate-900 md:hidden`}>
+        {mobileItems.map(({ href, label, mobileLabel, icon: Icon }) => {
           const active = pathname === href || (href !== "/" && pathname.startsWith(href));
+          const featured = href === "/chat";
           return (
             <Link
               key={href}
               href={href}
               aria-label={label}
               aria-current={active ? "page" : undefined}
-              className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] font-bold transition-colors ${
+              className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl text-[9px] font-bold transition-colors ${
+                featured ? "-translate-y-1.5 py-0 text-[10px]" : "py-1"
+              } ${
                 active ? "text-blue-800 dark:text-blue-300" : "text-slate-400"
               }`}
             >
-              <span className={`grid size-8 place-items-center rounded-xl ${active ? "bg-blue-100 dark:bg-blue-950" : ""}`}>
-                <Icon size={18} strokeWidth={active ? 2.5 : 2} />
+              <span className={`grid place-items-center rounded-xl ${
+                featured
+                  ? "size-12 bg-gradient-to-br from-blue-700 to-indigo-600 text-white shadow-lg shadow-blue-900/20 ring-4 ring-white dark:ring-slate-900"
+                  : `size-8 ${active ? "bg-blue-100 dark:bg-blue-950" : ""}`
+              }`}>
+                <Icon size={featured ? 23 : 18} strokeWidth={active || featured ? 2.5 : 2} />
               </span>
               <span className="truncate">{mobileLabel}</span>
             </Link>

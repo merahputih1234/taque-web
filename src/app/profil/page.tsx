@@ -279,6 +279,11 @@ export default function ProfilPage() {
         <div className="divide-y divide-blue-50 dark:divide-slate-800">{links.map(({ href, label, description, icon: Icon }) => <Link key={href} href={href} className="flex items-center gap-3 py-3 first:pt-1 last:pb-1"><span className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300"><Icon size={19}/></span><span className="flex-1"><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{description}</span></span><ArrowRight size={17} className="text-slate-400"/></Link>)}</div>
       </section>
 
+      <Link href="/welcome" className="mt-4 flex items-center justify-between rounded-2xl border border-blue-100 bg-white p-4 shadow-sm transition hover:bg-blue-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800">
+        <span><b className="block text-sm">Website utama</b><span className="text-xs text-slate-500 dark:text-slate-400">Kunjungi halaman utama TaQue</span></span>
+        <ArrowRight size={17} className="text-slate-400"/>
+      </Link>
+
       <section className="mt-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800">
         <h2 className="text-lg font-black">Preferensi tampilan</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Pilih tema yang nyaman untuk digunakan.</p>

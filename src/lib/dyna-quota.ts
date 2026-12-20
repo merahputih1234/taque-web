@@ -1,7 +1,7 @@
 import { getAppDateKey } from "@/lib/datetime";
 import { prisma } from "@/lib/prisma";
 
-export const DYNA_DAILY_LIMIT = 15;
+export const DYNA_DAILY_LIMIT = 35;
 
 export type DynaDailyQuota = {
   limit: number;

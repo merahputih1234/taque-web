@@ -143,7 +143,7 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
           <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-700 dark:text-slate-200">{dynaTip}</p>
           <Link href="/chat" className="mt-2 inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:underline dark:text-blue-300">Ngobrol dengan Dyna <ChevronRight size={14}/></Link>
         </div>
-        <DynaRobot3D className="h-32 w-24 shrink-0 sm:h-40 sm:w-32" />
+        <DynaRobot3D className="h-36 w-28 shrink-0 sm:h-48 sm:w-40" />
       </section>
 
       {error && <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}

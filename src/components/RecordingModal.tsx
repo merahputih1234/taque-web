@@ -137,7 +137,7 @@ export default function RecordingModal({
               placeholder='Contoh: "tgl 8 beli baso 15k"'
               className="min-h-28 w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
             />
-            <p className="mt-2 text-xs text-slate-500">Dyna khusus urusan keuangan. Jatah 15 pesan per hari dipakai bersama Chat Dyna.</p>
+            <p className="mt-2 text-xs text-slate-500">Dyna khusus urusan keuangan. Jatah 35 pesan per hari dipakai bersama Chat Dyna.</p>
             <button
               type="button"
               disabled={busy || message.trim().length < 2}

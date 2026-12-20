@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { parseDynaMessage } from "@/lib/dyna";
-import { consumeDynaDailyQuota, getDynaDailyQuota } from "@/lib/dyna-quota";
+import { consumeDynaDailyQuota, DYNA_DAILY_LIMIT, getDynaDailyQuota } from "@/lib/dyna-quota";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
 
 const RequestSchema = z.object({ message: z.string().trim().min(2).max(500) });
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   const { allowed, quota } = await consumeDynaDailyQuota(user.id);
   if (!allowed) {
     return NextResponse.json(
-      { error: "Jatah 15 chat Dyna hari ini sudah habis. Coba lagi besok, ya.", ...quota },
+      { error: `Jatah ${DYNA_DAILY_LIMIT} chat Dyna hari ini sudah habis. Coba lagi besok, ya.`, ...quota },
       { status: 429 },
     );
   }

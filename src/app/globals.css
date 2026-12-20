@@ -3,6 +3,7 @@
 :root {
   --background: #f7f6fa;
   --foreground: #241a32;
+  --mobile-navigation-height: calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 @theme inline {
@@ -313,6 +314,57 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
   color: #5b2fa3;
 }
 
+.app-shell-content {
+  padding-bottom: var(--mobile-navigation-height);
+}
+
+.mobile-app-nav {
+  box-sizing: border-box;
+  height: var(--mobile-navigation-height);
+}
+
+.dyna-speech-bubble::after {
+  position: absolute;
+  right: 1.25rem;
+  bottom: -0.3rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 0 0 0.1rem;
+  background: inherit;
+  content: "";
+  transform: rotate(45deg);
+}
+
+@media (max-width: 767px) {
+  .chat-shell {
+    display: flex;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-shell > .chat-page {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-shell-content {
+    padding-bottom: 0;
+  }
+
+  .chat-shell {
+    min-height: 100vh;
+  }
+
+  .chat-shell > .chat-page {
+    min-height: 100vh;
+  }
+}
+
 .dyna-companion {
   position: fixed;
   z-index: 20;
@@ -341,8 +393,8 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
 
 .dyna-companion-robot {
   display: block;
-  width: 5rem;
-  height: 6rem;
+  width: 5.75rem;
+  height: 7rem;
   flex: none;
 }
 

@@ -80,7 +80,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
     <>
       {!isPublicPage && !isOnboardingPage && gateState === "ready" && <AppNavigation isAdmin={Boolean(gateResult?.isAdmin)} />}
       {showDynaCompanion && <DynaCompanion />}
-      <div className={isPublicPage || isOnboardingPage ? "min-h-screen" : "pb-20 md:pl-60 md:pb-0"}>
+      <div className={isPublicPage || isOnboardingPage ? "min-h-screen" : `app-shell-content min-h-screen md:pl-60 ${pathname === "/chat" && gateState === "ready" ? "chat-shell" : ""}`}>
         {isPublicPage ? children : gateState === "ready" ? (
           <>
             <SiteAnnouncement />
