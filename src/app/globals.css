@@ -286,6 +286,115 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
   color: #383044;
 }
 
+.dyna-robot-scene {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.dyna-robot-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  outline: none;
+}
+
+.dyna-robot-scene canvas:active {
+  cursor: grabbing;
+}
+
+.dyna-robot-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #5b2fa3;
+}
+
+.dyna-companion {
+  position: fixed;
+  z-index: 20;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  display: flex;
+  width: min(15rem, calc(100vw - 2rem));
+  align-items: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  border: 1px solid rgba(183, 151, 213, 0.45);
+  border-radius: 1.5rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  color: var(--foreground);
+  text-decoration: none;
+  background-color: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 20px 50px -26px rgba(39, 24, 64, 0.65);
+  backdrop-filter: blur(18px) saturate(155%);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.dyna-companion:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 24px 54px -24px rgba(39, 24, 64, 0.72);
+}
+
+.dyna-companion-robot {
+  display: block;
+  width: 5rem;
+  height: 6rem;
+  flex: none;
+}
+
+.dyna-companion-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.dyna-companion-copy strong {
+  font-size: 0.875rem;
+}
+
+.dyna-companion-status,
+.dyna-companion-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #5b2fa3;
+  font-weight: 800;
+}
+
+.dyna-companion-status {
+  color: #0e8280;
+  font-size: 0.68rem;
+}
+
+.dyna-dashboard-card {
+  background-image: linear-gradient(120deg, rgba(112, 68, 147, 0.1), rgba(20, 181, 174, 0.08));
+}
+
+.dark .dyna-companion {
+  border-color: rgba(183, 151, 213, 0.24);
+  background-color: rgba(40, 34, 53, 0.88);
+}
+
+.dark .dyna-companion-status,
+.dark .dyna-companion-action {
+  color: #c8a9ff;
+}
+
+@media (max-width: 767px) {
+  .dyna-companion {
+    right: 0.75rem;
+    bottom: calc(5.35rem + env(safe-area-inset-bottom, 0px));
+    width: min(14rem, calc(100vw - 1.5rem));
+  }
+}
+
 .dark .glass-tint-violet {
   background-color: rgba(144, 103, 184, 0.2);
 }

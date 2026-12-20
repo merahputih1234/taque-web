@@ -6,6 +6,7 @@ import { ArrowDownLeft, ArrowUpRight, Bot, Camera, Check, LoaderCircle, Send, Sp
 import { formatRupiah } from "@/lib/format";
 import { getAppTimeKey, parseAppDateTime } from "@/lib/datetime";
 import RecordingModal from "@/components/RecordingModal";
+import DynaRobot3D from "@/components/DynaRobot3D";
 
 type Draft = { type: "INCOME" | "EXPENSE"; amount: number; date: string; time: string; category: string; description: string; confidence: number };
 type Message = { role: "user" | "assistant"; text: string };
@@ -118,9 +119,9 @@ export default function ChatPage() {
       <div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-500">Teman keuanganmu</p><h1 className="text-2xl font-black">Chat Dyna</h1></div>
       <Link href="/" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-200">Dompet</Link>
     </header>
-    <div className="glass-panel glass-tint-brand mb-4 flex items-start gap-3 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-lg shadow-blue-600/15">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15"><Sparkles/></span>
-      <div><p className="font-extrabold">Ngobrol soal keuangan</p><p className="mt-1 text-sm text-blue-100">Tanya soal keuangan atau catat transaksi. Periksa dulu sebelum transaksi disimpan.</p></div>
+    <div className="glass-panel glass-tint-brand mb-4 flex items-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-white shadow-lg shadow-blue-600/15 sm:p-5">
+      <div className="min-w-0 flex-1"><p className="inline-flex items-center gap-2 font-extrabold"><Sparkles size={17}/> Ngobrol soal keuangan</p><p className="mt-1 text-sm text-blue-100">Tanya soal keuangan atau catat transaksi. Periksa dulu sebelum transaksi disimpan.</p><span className="mt-3 inline-flex rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90">Dyna AI · siap mendengarkan</span></div>
+      <DynaRobot3D className="h-28 w-20 shrink-0 sm:h-36 sm:w-24" label="Dyna, robot asisten chat keuangan" />
     </div>
     <div className="mb-4 flex flex-wrap gap-2">
       {examples.map((example) => (

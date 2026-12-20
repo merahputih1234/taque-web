@@ -9,7 +9,9 @@ import {
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { formatAppDate, getAppDateKey } from "@/lib/datetime";
+import { getDashboardInsight } from "@/lib/finance-insights";
 import RecordingModal from "@/components/RecordingModal";
+import DynaRobot3D from "@/components/DynaRobot3D";
 
 type Transaction = {
   id: string;
@@ -82,6 +84,18 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
     }
     return [...groups.entries()];
   }, [visibleTransactions]);
+  const dashboardInsight = !loading && data
+    ? getDashboardInsight(data.totalIncome, data.totalExpense, period)
+    : { title: dashboardTitle, subtitle: dashboardSubtitle };
+  const dynaTip = !data || loading
+    ? "Aku sedang menyiapkan ringkasan keuanganmu."
+    : data.totalIncome === 0 && data.totalExpense === 0
+      ? "Mulai catat satu transaksi dulu, nanti aku bantu lihat pola uangmu."
+      : data.totalExpense > data.totalIncome
+        ? "Pengeluaranmu lebih besar dari pemasukan pada periode ini. Coba cek kategori yang paling banyak terpakai."
+        : data.prioritySaving
+          ? `Target “${data.prioritySaving.name}” sudah menunggu. Sedikit demi sedikit, progresnya tetap jalan.`
+          : "Ringkasanmu sudah siap. Pertahankan kebiasaan mencatat agar arah keuanganmu makin kelihatan.";
 
   async function openTransaction(item: Transaction) {
     setTransaction(item);
@@ -119,9 +133,18 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
 
       {data?.today && <div className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-slate-400">{formatAppDate(data.today, { weekday: "long", day: "numeric", month: "long" })}</div>}
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{dashboardTitle}</h1><p className="mt-1 text-slate-500">{dashboardSubtitle}</p></div>
+        <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{dashboardInsight.title}</h1><p className="mt-1 text-slate-500">{dashboardInsight.subtitle}</p></div>
         <Link href="/chat" className="hidden items-center gap-2 rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 sm:flex"><Sparkles size={17}/> Catat via Chat</Link>
       </div>
+
+      <section className="dyna-dashboard-card glass-panel glass-tint-violet mb-5 flex items-center justify-between gap-2 overflow-hidden rounded-3xl border border-violet-100 p-4 sm:px-6">
+        <div className="min-w-0 py-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-violet-800 dark:bg-slate-900/60 dark:text-violet-200"><Sparkles size={13}/> Catatan dari Dyna</span>
+          <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-700 dark:text-slate-200">{dynaTip}</p>
+          <Link href="/chat" className="mt-2 inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:underline dark:text-blue-300">Ngobrol dengan Dyna <ChevronRight size={14}/></Link>
+        </div>
+        <DynaRobot3D className="h-32 w-24 shrink-0 sm:h-40 sm:w-32" />
+      </section>
 
       {error && <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
       {loading || !data ? <div className="mb-5 h-72 animate-pulse rounded-[2rem] bg-blue-100 dark:bg-slate-800"/> : (

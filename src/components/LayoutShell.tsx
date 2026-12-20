@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import AppNavigation from "@/components/AppNavigation";
+import DynaCompanion from "@/components/DynaCompanion";
 import SiteAnnouncement from "@/components/SiteAnnouncement";
 
 export default function LayoutShell({ children }: { children: ReactNode }) {
@@ -27,6 +28,10 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
       : gateResult.error
         ? "error"
         : "ready";
+  const showDynaCompanion = !isPublicPage
+    && gateState === "ready"
+    && pathname !== "/"
+    && pathname !== "/chat";
 
   useEffect(() => {
     if (isPublicPage) return;
@@ -74,6 +79,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
   return (
     <>
       {!isPublicPage && !isOnboardingPage && gateState === "ready" && <AppNavigation isAdmin={Boolean(gateResult?.isAdmin)} />}
+      {showDynaCompanion && <DynaCompanion />}
       <div className={isPublicPage || isOnboardingPage ? "min-h-screen" : "pb-20 md:pl-60 md:pb-0"}>
         {isPublicPage ? children : gateState === "ready" ? (
           <>

@@ -13,10 +13,10 @@ import {
   PiggyBank,
   ScanLine,
   ShieldCheck,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import FeedbackForm from "@/components/FeedbackForm";
+import DynaRobot3D from "@/components/DynaRobot3D";
 
 const valueProps = [
   {
@@ -199,7 +199,7 @@ export default function WelcomePage() {
                 </div>
                 <div className="rounded-2xl border border-violet-100 bg-white p-3.5 shadow-sm sm:p-4">
                   <div className="flex items-center gap-2">
-                    <span className="grid size-8 place-items-center rounded-xl bg-violet-100 text-violet-800"><Sparkles size={16} /></span>
+                    <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-violet-100 text-violet-800"><DynaRobot3D className="h-14 w-11" label="Dyna, robot asisten keuangan" /></span>
                     <div><p className="text-xs font-bold text-slate-900">Dyna AI</p><p className="text-[10px] text-slate-500">Contoh catatan lewat chat</p></div>
                   </div>
                   <div className="ml-auto mt-3 max-w-[90%] rounded-2xl rounded-tr-sm bg-violet-900 px-3.5 py-2.5 text-xs font-semibold text-white">“tgl 8 beli baso 15k”</div>
