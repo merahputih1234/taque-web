@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
       }),
       prisma.transaction.groupBy({
         by: ["type"],
-        where: { userId: user.id },
+        where: { userId: user.id, source: { not: "ACCOUNT" } },
         _sum: { amount: true },
       }),
     ]);

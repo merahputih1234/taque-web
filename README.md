@@ -110,8 +110,23 @@ Jika bot belum aktif, tekan tombol selesai onboarding atau simpan profil lagi
 setelah bot dinyalakan untuk mencoba ulang.
 
 Shortcut pesan WhatsApp: `kirim rekap`, `cek saldo`, `cek tabungan`,
-`cek tagihan`, dan `menu taque`. Pencatatan bisa langsung diminta, misalnya
+`cek tagihan`, `cek saldo rekening`, `!taque aset`, dan `menu taque`. Pencatatan bisa langsung diminta, misalnya
 `catat pengeluaran makan bakso 24000` atau `catat pemasukan gaji 200000`.
+
+### Aset rekening dan pembacaan struk
+
+Tambahkan saldo awal rekening bank atau e-wallet dari **Dompet → Aset**.
+Transaksi pembelian dari rekening memengaruhi saldo aset dan laporan transaksi,
+tetapi tidak mengubah saldo dompet. Tarik/setor tunai memindahkan saldo antara
+rekening dan dompet; transfer antar rekening/e-wallet hanya mengubah kedua saldo
+aset dan tidak dihitung sebagai pemasukan atau pengeluaran.
+
+Scan struk tersedia di Chat Dyna dan melalui foto yang dikirim ke bot WhatsApp.
+Keduanya memakai pembaca struk yang sama untuk pembelian, tarik/setor ATM,
+transfer, isi saldo e-wallet, dan transfer masuk. Hasil selalu ditampilkan sebagai
+draf; periksa detail dan akun sebelum menyimpan. Di WhatsApp, gunakan
+`!taque simpan` untuk konfirmasi atau `!taque batal` untuk membatalkan. Jika ada
+beberapa aset dengan bank yang sama, pilih nama aset dengan `!taque akun Nama Aset`.
 
 Untuk rekap harian dan pengingat otomatis, panggil endpoint cron melalui scheduler
 yang kamu kelola dengan header `x-cron-secret` berisi `CRON_SECRET`. Jalankan

@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       const currentTotals = body.type === "INCOME" && body.source !== "SAVINGS"
         ? await tx.transaction.groupBy({
             by: ["type"],
-            where: { userId: user.id },
+            where: { userId: user.id, source: { not: "ACCOUNT" } },
             _sum: { amount: true },
           })
         : [];

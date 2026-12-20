@@ -1,7 +1,5 @@
-import Dashboard from "@/components/Dashboard";
-import { getSiteContent } from "@/lib/site-content";
+import { redirect } from "next/navigation";
 
-export default async function Home() {
-  const content = await getSiteContent();
-  return <Dashboard dashboardTitle={content.dashboardTitle} dashboardSubtitle={content.dashboardSubtitle} />;
+export default function Home() {
+  redirect("/chat");
 }

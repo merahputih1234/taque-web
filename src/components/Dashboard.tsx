@@ -11,6 +11,12 @@ import {
 import { formatRupiah } from "@/lib/format";
 import { formatAppDate, getAppDateKey } from "@/lib/datetime";
 import { getDashboardInsight } from "@/lib/finance-insights";
+import {
+  getFinancialProvider,
+  getFinancialProviders,
+  type FinancialProviderCode,
+  type FinancialProviderKind,
+} from "@/lib/financial-providers";
 import RecordingModal from "@/components/RecordingModal";
 import DynaRobot3D from "@/components/DynaRobot3D";
 
@@ -34,7 +40,8 @@ type AssetTransfer = {
 type Asset = {
   id: string;
   name: string;
-  category: "DEPOSIT" | "INVESTMENT" | "GOLD" | "OTHER";
+  category: "BANK_ACCOUNT" | "EWALLET" | "DEPOSIT" | "INVESTMENT" | "GOLD" | "OTHER";
+  providerCode: string | null;
   balance: number;
   transfers: AssetTransfer[];
 };
@@ -193,9 +200,12 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
             {data.assets.length ? <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
               {data.assets.map((asset) => <article key={asset.id} className="py-4 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold">{asset.name}</p>
-                    <p className="text-xs text-slate-500">{assetCategoryLabel(asset.category)}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {(asset.category === "BANK_ACCOUNT" || asset.category === "EWALLET") && <ProviderMark providerCode={asset.providerCode} name={asset.name}/>}
+                    <div className="min-w-0">
+                      <p className="truncate font-bold">{asset.name}</p>
+                      <p className="text-xs text-slate-500">{assetCategoryDescription(asset)}</p>
+                    </div>
                   </div>
                   <p className="text-base font-black">{showBalance ? formatRupiah(asset.balance) : "••••"}</p>
                 </div>
@@ -274,6 +284,8 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
 
 function assetCategoryLabel(category: Asset["category"]) {
   return {
+    BANK_ACCOUNT: "Rekening bank",
+    EWALLET: "E-wallet",
     DEPOSIT: "Deposito",
     INVESTMENT: "Investasi",
     GOLD: "Emas",
@@ -281,21 +293,63 @@ function assetCategoryLabel(category: Asset["category"]) {
   }[category];
 }
 
+function assetCategoryDescription(asset: Asset) {
+  if (asset.category !== "BANK_ACCOUNT" && asset.category !== "EWALLET") return assetCategoryLabel(asset.category);
+  const provider = getFinancialProvider(asset.providerCode);
+  const providerName = asset.providerCode === "BANK_OTHER" || asset.providerCode === "WALLET_OTHER"
+    ? asset.name
+    : provider?.name ?? "Penyedia";
+  return `${assetCategoryLabel(asset.category)} · ${providerName}`;
+}
+
+function ProviderMark({ providerCode, name, large = false }: { providerCode: string | null; name: string; large?: boolean }) {
+  const provider = getFinancialProvider(providerCode);
+  const isOther = providerCode === "BANK_OTHER" || providerCode === "WALLET_OTHER";
+  const initials = isOther && name !== "Bank lainnya" && name !== "E-wallet lainnya"
+    ? name.trim().split(/\s+/).slice(0, 3).map((part) => part[0]).join("").toUpperCase()
+    : provider?.initials ?? "BANK";
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-xl font-black tracking-tight ${large ? "size-11 text-[10px]" : "size-10 text-[9px]"}`}
+      style={{ backgroundColor: provider?.background ?? "#475569", color: provider?.color ?? "#FFFFFF" }}
+    >
+      {initials}
+    </span>
+  );
+}
+
 function AssetCreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState<Asset["category"]>("OTHER");
+  const [providerCode, setProviderCode] = useState<FinancialProviderCode | null>(null);
+  const [providerSearch, setProviderSearch] = useState("");
+  const [initialBalance, setInitialBalance] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const isAccountAsset = category === "BANK_ACCOUNT" || category === "EWALLET";
+  const providerKind: FinancialProviderKind = category === "BANK_ACCOUNT" ? "BANK" : "EWALLET";
+  const filteredProviders = useMemo(() => {
+    const providers = getFinancialProviders(providerKind);
+    const query = providerSearch.trim().toLocaleLowerCase("id-ID");
+    return query ? providers.filter((provider) => provider.name.toLocaleLowerCase("id-ID").includes(query)) : providers;
+  }, [providerKind, providerSearch]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isAccountAsset && (!providerCode || initialBalance.trim() === "")) {
+      setError("Pilih penyedia dan masukkan saldo awal.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       const response = await fetch("/api/assets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, category }),
+        body: JSON.stringify(isAccountAsset
+          ? { name, category, providerCode, initialBalance: Number(initialBalance) }
+          : { name, category }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Aset belum bisa ditambahkan.");
@@ -308,11 +362,27 @@ function AssetCreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
   }
 
   return <Modal onClose={onClose}><form onSubmit={(event) => void save(event)} className="space-y-4 p-5">
-    <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black">Tambah aset</h2><p className="mt-1 text-sm text-slate-500">Aset dibuat dengan saldo nol. Nilainya bertambah saat dana dipindahkan dari dompet.</p></div><button type="button" onClick={onClose} aria-label="Tutup"><X/></button></div>
-    <label className="block text-sm font-bold">Nama aset<input autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Emas atau deposito" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
-    <label className="block text-sm font-bold">Jenis aset<select value={category} onChange={(event) => setCategory(event.target.value as Asset["category"])} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"><option value="DEPOSIT">Deposito</option><option value="INVESTMENT">Investasi</option><option value="GOLD">Emas</option><option value="OTHER">Lainnya</option></select></label>
+    <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black">Tambah aset</h2><p className="mt-1 text-sm text-slate-500">Rekening bank dan e-wallet dicatat sebagai saldo kekayaan terpisah dari dompet.</p></div><button type="button" onClick={onClose} aria-label="Tutup"><X/></button></div>
+    <label className="block text-sm font-bold">Jenis aset<select value={category} onChange={(event) => { const next = event.target.value as Asset["category"]; setCategory(next); setProviderCode(null); }} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"><option value="BANK_ACCOUNT">Rekening bank</option><option value="EWALLET">E-wallet</option><option value="DEPOSIT">Deposito</option><option value="INVESTMENT">Investasi</option><option value="GOLD">Emas</option><option value="OTHER">Lainnya</option></select></label>
+    {isAccountAsset && <div className="space-y-3">
+      <div>
+        <label className="block text-sm font-bold" htmlFor="asset-provider-search">Pilih {providerKind === "BANK" ? "bank" : "e-wallet"}</label>
+        <input id="asset-provider-search" value={providerSearch} onChange={(event) => setProviderSearch(event.target.value)} placeholder={`Cari ${providerKind === "BANK" ? "bank" : "e-wallet"}...`} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/>
+        <div role="group" aria-label={providerKind === "BANK" ? "Pilihan bank" : "Pilihan e-wallet"} className="mt-2 grid max-h-52 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+          {filteredProviders.map((provider) => <button key={provider.code} type="button" aria-label={`Pilih ${provider.name}`} aria-pressed={providerCode === provider.code} onClick={() => setProviderCode(provider.code)} className={`flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${providerCode === provider.code ? "border-blue-600 bg-blue-50 dark:bg-blue-950" : "border-blue-100 bg-white hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"}`}>
+            <ProviderMark providerCode={provider.code} name={provider.name} large/>
+            <span className="truncate text-xs font-bold">{provider.name}</span>
+          </button>)}
+          {!filteredProviders.length && <p className="col-span-full py-3 text-center text-sm text-slate-500">Penyedia tidak ditemukan.</p>}
+        </div>
+      </div>
+      <label className="block text-sm font-bold">{providerCode === "BANK_OTHER" || providerCode === "WALLET_OTHER" ? "Nama bank/e-wallet" : "Nama rekening/e-wallet"}<input autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder={providerCode === "BANK_OTHER" || providerCode === "WALLET_OTHER" ? "Contoh: Penyedia lainnya" : "Contoh: Akun utama"} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
+      <label className="block text-sm font-bold">Saldo saat ini<input required type="number" min="0" max="9999999999999.99" step="0.01" value={initialBalance} onChange={(event) => setInitialBalance(event.target.value)} placeholder="0" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
+      <p className="text-xs leading-5 text-slate-500">Masukkan saldo yang belum tercatat di dompet. Saldo awal tidak membuat transaksi atau mengubah saldo dompet. Tanda inisial membantu membedakan bank dan e-wallet.</p>
+    </div>}
+    {!isAccountAsset && <label className="block text-sm font-bold">Nama aset<input autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Emas atau deposito" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>}
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-    <div className="grid grid-cols-2 gap-3"><button type="button" onClick={onClose} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy || !name.trim()} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy ? "Menyimpan…" : "Tambah aset"}</button></div>
+    <div className="grid grid-cols-2 gap-3"><button type="button" onClick={onClose} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy || !name.trim() || (isAccountAsset && (!providerCode || initialBalance.trim() === ""))} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy ? "Menyimpan…" : "Tambah aset"}</button></div>
   </form></Modal>;
 }
 

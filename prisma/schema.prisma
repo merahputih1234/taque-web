@@ -19,6 +19,7 @@ enum TransactionSource {
   SAVINGS
   CREDIT
   ASSET
+  ACCOUNT
 }
 
 enum CreditType {
@@ -44,6 +45,8 @@ enum SavingsLogType {
 }
 
 enum AssetCategory {
+  BANK_ACCOUNT
+  EWALLET
   DEPOSIT
   INVESTMENT
   GOLD
@@ -261,15 +264,16 @@ model SavingsLog {
 }
 
 model Asset {
-  id        String          @id @default(cuid())
-  userId    String
-  name      String
-  category  AssetCategory   @default(OTHER)
-  balance   Decimal         @default(0) @db.Decimal(15, 2)
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transfers AssetTransfer[]
+  id           String          @id @default(cuid())
+  userId       String
+  name         String
+  category     AssetCategory   @default(OTHER)
+  providerCode String?
+  balance      Decimal         @default(0) @db.Decimal(15, 2)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transfers    AssetTransfer[]
 
   @@index([userId, createdAt])
   @@map("assets")

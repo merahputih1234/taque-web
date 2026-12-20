@@ -6,6 +6,9 @@ import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { getTransactionBudgetWarning } from "@/lib/transaction-budget";
 import { getAppDayRange, parseAppDate } from "@/lib/datetime";
+import { formatAssetSummary } from "@/lib/asset-summary";
+import { parseReceiptImage } from "@/lib/receipt-ocr";
+import { recordAccountTransaction, transferAssetWithWallet, transferBetweenAssets } from "@/lib/asset-accounting";
 
 const TransactionSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE"]),
@@ -14,11 +17,47 @@ const TransactionSchema = z.object({
   category: z.string().trim().min(1),
   description: z.string().trim().default(""),
 });
+const AccountTransactionSchema = TransactionSchema.extend({
+  amount: z.number().positive().multipleOf(0.01).max(9999999999999.99),
+  category: z.string().trim().min(1).max(60),
+  description: z.string().trim().min(1).max(200),
+});
 const RequestSchema = z.object({
-  action: z.enum(["profile", "recap_today", "credit_schedule", "savings_schedule", "parse_transaction", "record_transaction"]).default("recap_today"),
+  action: z.enum([
+    "profile",
+    "recap_today",
+    "credit_schedule",
+    "savings_schedule",
+    "parse_transaction",
+    "record_transaction",
+    "asset_summary",
+    "parse_receipt",
+    "record_account_transaction",
+    "transfer_wallet_asset",
+    "transfer_assets",
+  ]).default("recap_today"),
   senderId: z.string().trim().min(7).max(32),
   message: z.string().trim().min(2).max(500).optional(),
   transaction: TransactionSchema.optional(),
+  assetId: z.string().min(1).optional(),
+  accountTransaction: AccountTransactionSchema.optional(),
+  assetTransfer: z.object({
+    type: z.enum(["DEPOSIT", "WITHDRAW"]),
+    amount: z.number().positive().multipleOf(0.01).max(9999999999999.99),
+    date: z.string().datetime().or(z.string().date()).optional(),
+    notes: z.string().trim().max(200).optional(),
+  }).optional(),
+  assetToAsset: z.object({
+    fromAssetId: z.string().min(1),
+    toAssetId: z.string().min(1),
+    amount: z.number().positive().multipleOf(0.01).max(9999999999999.99),
+    date: z.string().datetime().or(z.string().date()).optional(),
+    notes: z.string().trim().max(200).optional(),
+  }).optional(),
+  receipt: z.object({
+    mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+    imageBase64: z.string().min(1).max(8_000_000),
+  }).optional(),
 });
 
 function isValidSecret(provided: string | null, expected: string) {
@@ -67,6 +106,86 @@ export async function POST(request: NextRequest) {
 
     if (body.action === "profile") {
       return NextResponse.json({ ok: true, action: body.action, name: user.name });
+    }
+
+    if (body.action === "asset_summary") {
+      const assets = await prisma.asset.findMany({
+        where: { userId: user.id, category: { in: ["BANK_ACCOUNT", "EWALLET"] } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, name: true, category: true, providerCode: true, balance: true },
+      });
+      const normalizedAssets = assets.map((asset) => ({ ...asset, balance: Number(asset.balance) }));
+      return NextResponse.json({
+        ok: true,
+        action: body.action,
+        assets: normalizedAssets,
+        answer: formatAssetSummary(normalizedAssets),
+      });
+    }
+
+    if (body.action === "parse_receipt") {
+      if (!body.receipt) return NextResponse.json({ error: "Gambar struk belum diberikan." }, { status: 400 });
+      const image = Buffer.from(body.receipt.imageBase64, "base64");
+      const normalizedBase64 = body.receipt.imageBase64.replace(/=+$/, "");
+      if (
+        image.length === 0
+        || image.length > 5 * 1024 * 1024
+        || image.toString("base64").replace(/=+$/, "") !== normalizedBase64
+      ) {
+        return NextResponse.json({ error: "Data gambar struk tidak valid atau melebihi 5 MB." }, { status: 400 });
+      }
+      const receipt = await parseReceiptImage(image, body.receipt.mimeType);
+      return NextResponse.json({ ok: true, action: body.action, receipt });
+    }
+
+    if (body.action === "record_account_transaction") {
+      const { assetId, accountTransaction } = body;
+      if (!assetId || !accountTransaction) {
+        return NextResponse.json({ error: "Rekening dan transaksi belum lengkap." }, { status: 400 });
+      }
+      if (accountTransaction.type === "EXPENSE") {
+        const budgetWarning = await getTransactionBudgetWarning(
+          user.id,
+          Number(user.dailyLimit),
+          accountTransaction,
+        );
+        if (budgetWarning) {
+          return NextResponse.json({
+            error: budgetWarning.scope === "daily"
+              ? "Transaksi melewati batas budget harian."
+              : `Transaksi kategori ${budgetWarning.category} melewati limit bulanan.`,
+            budgetWarning,
+          }, { status: 409 });
+        }
+      }
+      const result = await prisma.$transaction(
+        (tx) => recordAccountTransaction(tx, user.id, { assetId, ...accountTransaction }),
+        { isolationLevel: "Serializable" },
+      );
+      return NextResponse.json({ ok: true, action: body.action, ...result }, { status: 201 });
+    }
+
+    if (body.action === "transfer_wallet_asset") {
+      const { assetId, assetTransfer } = body;
+      if (!assetId || !assetTransfer) {
+        return NextResponse.json({ error: "Aset dan rincian transfer belum lengkap." }, { status: 400 });
+      }
+      const asset = await prisma.$transaction(
+        (tx) => transferAssetWithWallet(tx, user.id, { assetId, ...assetTransfer }),
+        { isolationLevel: "Serializable" },
+      );
+      if (!asset) return NextResponse.json({ error: "Aset tidak ditemukan." }, { status: 404 });
+      return NextResponse.json({ ok: true, action: body.action, asset }, { status: 201 });
+    }
+
+    if (body.action === "transfer_assets") {
+      const assetToAsset = body.assetToAsset;
+      if (!assetToAsset) return NextResponse.json({ error: "Rekening sumber dan tujuan belum lengkap." }, { status: 400 });
+      const result = await prisma.$transaction(
+        (tx) => transferBetweenAssets(tx, user.id, assetToAsset),
+        { isolationLevel: "Serializable" },
+      );
+      return NextResponse.json({ ok: true, action: body.action, ...result }, { status: 201 });
     }
 
     if (body.action === "credit_schedule") {
@@ -146,12 +265,14 @@ export async function POST(request: NextRequest) {
       }),
       prisma.transaction.findMany({
         where: { userId: user.id },
-        select: { type: true, amount: true },
+        select: { type: true, source: true, amount: true },
       }),
     ]);
     const income = transactions.filter((item) => item.type === "INCOME").reduce((sum, item) => sum + Number(item.amount), 0);
     const expense = transactions.filter((item) => item.type === "EXPENSE").reduce((sum, item) => sum + Number(item.amount), 0);
-    const walletBalance = allTransactions.reduce((sum, item) => sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
+    const walletBalance = allTransactions.reduce((sum, item) => item.source === "ACCOUNT"
+      ? sum
+      : sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
     return NextResponse.json({
       ok: true,
       action: "recap_today",

@@ -121,7 +121,7 @@ export default function OnboardingPage() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Pengaturanmu belum tersimpan. Coba lagi.");
-      router.replace("/");
+      router.replace("/chat");
       router.refresh();
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Pengaturanmu belum tersimpan. Coba lagi.");

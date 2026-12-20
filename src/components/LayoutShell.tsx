@@ -8,6 +8,30 @@ import DynaCompanion from "@/components/DynaCompanion";
 import SiteAnnouncement from "@/components/SiteAnnouncement";
 import OfflineSupport from "@/components/OfflineSupport";
 
+function WibClock() {
+  const [time, setTime] = useState("--:--:--");
+
+  useEffect(() => {
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    const update = () => setTime(formatter.format(new Date()));
+    update();
+    const interval = window.setInterval(update, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="wib-clock-row mx-auto flex max-w-6xl justify-end px-4 py-1.5 text-[11px] font-semibold tabular-nums text-slate-500 sm:px-7 dark:text-slate-300">
+      <time aria-label="Waktu WIB">{time} WIB</time>
+    </div>
+  );
+}
+
 export default function LayoutShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -59,7 +83,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
           return;
         }
         if (result.onboardingCompleted && isOnboardingPage) {
-          router.replace("/");
+          router.replace("/chat");
           return;
         }
         localStorage.setItem("taque-offline-owner", result.userId);
@@ -84,9 +108,15 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
       {!isPublicPage && !isOnboardingPage && gateState === "ready" && <AppNavigation isAdmin={Boolean(gateResult?.isAdmin)} />}
       {showDynaCompanion && <DynaCompanion />}
       <div className={isPublicPage || isOnboardingPage ? "min-h-screen" : `app-shell-content min-h-screen md:pl-60 ${pathname === "/chat" && gateState === "ready" ? "chat-shell" : ""}`}>
-        {isPublicPage ? children : gateState === "ready" ? (
+        {isPublicPage ? (
+          <>
+            <WibClock />
+            {children}
+          </>
+        ) : gateState === "ready" ? (
           <>
             <SiteAnnouncement />
+            <WibClock />
             {children}
           </>
         ) : gateState === "error" ? (

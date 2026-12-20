@@ -106,7 +106,7 @@ export default function KreditPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl bg-blue-50/60 p-4 pb-24 dark:bg-slate-950 sm:p-6">
-      <Link href="/" className="text-sm font-semibold text-blue-700">← Dashboard</Link>
+      <Link href="/dompet" className="text-sm font-semibold text-blue-700">← Dashboard</Link>
       <div className="mt-4 flex items-center justify-between gap-3">
         <div><p className="text-sm font-semibold text-blue-600">Kelola tagihan</p><h1 className="text-2xl font-black">Utang & Piutang</h1></div>
         <button onClick={() => setOpen(true)} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm">+ Tambah</button>

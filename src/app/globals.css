@@ -364,6 +364,10 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
     flex: 1;
     overflow: hidden;
   }
+
+  .chat-page > :not(section) {
+    flex-shrink: 0;
+  }
 }
 
 @media (min-width: 768px) {

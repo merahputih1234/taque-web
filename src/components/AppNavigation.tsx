@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Bot, CreditCard, Home, PiggyBank, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
 
 const items = [
-  { href: "/", label: "Dompet", mobileLabel: "Dompet", icon: Home },
+  { href: "/dompet", label: "Dompet", mobileLabel: "Dompet", icon: Home },
   { href: "/tabungan", label: "Target tabungan", mobileLabel: "Target", icon: PiggyBank },
   { href: "/chat", label: "Chat Dyna", mobileLabel: "Chat", icon: Bot },
   { href: "/budget", label: "Budget", mobileLabel: "Budget", icon: SlidersHorizontal },
@@ -25,7 +25,7 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       <aside className="glass-panel fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-blue-100/80 bg-white/95 px-4 py-5 shadow-[8px_0_30px_-28px_rgba(54,24,76,.35)] backdrop-blur dark:border-slate-800 dark:bg-slate-900 md:flex">
-        <Link href="/" aria-label="TaQue, halaman utama" className="glass-panel glass-tint-violet mb-7 flex flex-col items-center rounded-3xl border border-blue-100/70 bg-white px-3 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+        <Link href="/chat" aria-label="TaQue, halaman utama" className="glass-panel glass-tint-violet mb-7 flex flex-col items-center rounded-3xl border border-blue-100/70 bg-white px-3 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-950">
           <Image src="/taque-logo.png" alt="TaQue — Tabungan Que" width={768} height={768} className="h-[116px] w-[116px] object-contain" />
           <span className="-mt-1 text-[11px] font-semibold tracking-wide text-slate-500">Kelola keuangan dengan tenang</span>
         </Link>

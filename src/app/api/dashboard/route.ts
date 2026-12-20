@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const totalIncome = transactions.filter((t) => t.type === "INCOME").reduce((sum, t) => sum + Number(t.amount), 0);
     const totalExpense = transactions.filter((t) => t.type === "EXPENSE").reduce((sum, t) => sum + Number(t.amount), 0);
     const [allTimeTransactions, savings, credits, goals, assets] = await Promise.all([
-      prisma.transaction.findMany({ where: { userId: user.id }, select: { type: true, amount: true } }),
+      prisma.transaction.findMany({ where: { userId: user.id }, select: { type: true, source: true, amount: true } }),
       prisma.savingsGoal.aggregate({ where: { userId: user.id }, _sum: { currentAmount: true } }),
       prisma.credit.findMany({ where: { userId: user.id, status: { not: "PAID" } }, orderBy: [{ dueDate: "asc" }], take: 1 }),
       prisma.savingsGoal.findMany({ where: { userId: user.id }, orderBy: [{ priority: "desc" }, { targetDate: "asc" }], take: 1 }),
@@ -26,7 +26,9 @@ export async function GET(request: NextRequest) {
         include: { transfers: { orderBy: { createdAt: "desc" }, take: 5 } },
       }),
     ]);
-    const walletBalance = allTimeTransactions.reduce((sum, item) => sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
+    const walletBalance = allTimeTransactions.reduce((sum, item) => item.source === "ACCOUNT"
+      ? sum
+      : sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
     const totalSavings = Number(savings._sum.currentAmount || 0);
     const totalAssets = assets.reduce((sum, asset) => sum + Number(asset.balance), 0);
     return NextResponse.json({

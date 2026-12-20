@@ -29,13 +29,16 @@ export async function proxy(request: NextRequest) {
 
   if (isLoginPage) {
     return isAuthorized
-      ? NextResponse.redirect(new URL("/", request.url))
+      ? NextResponse.redirect(new URL("/chat", request.url))
       : NextResponse.next();
   }
 
   if (isPublicPage) return NextResponse.next();
   if (pathname === "/" && !isAuthorized) {
     return NextResponse.redirect(new URL("/welcome", request.url));
+  }
+  if (pathname === "/" && isAuthorized) {
+    return NextResponse.redirect(new URL("/chat", request.url));
   }
   if (isAuthorized) return NextResponse.next();
   if (pathname.startsWith("/api/")) {

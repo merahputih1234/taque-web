@@ -24,7 +24,7 @@ export async function GET() {
   try {
     const [goals, transactions] = await Promise.all([
       prisma.savingsGoal.findMany({ where: { userId: user.id }, orderBy: [{ priority: "desc" }, { targetDate: "asc" }], include: { logs: { orderBy: { createdAt: "desc" } } } }),
-      prisma.transaction.findMany({ where: { userId: user.id }, select: { type: true, amount: true } }),
+      prisma.transaction.findMany({ where: { userId: user.id, source: { not: "ACCOUNT" } }, select: { type: true, amount: true } }),
     ]);
     const walletBalance = transactions.reduce((sum, item) => sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
     return NextResponse.json({ today: getAppDayRange().start.toISOString(), walletBalance, goals: goals.map((goal) => ({ ...goal, targetAmount: Number(goal.targetAmount), currentAmount: Number(goal.currentAmount), autoAllocateAmount: Number(goal.autoAllocateAmount), logs: goal.logs.map((log) => ({ ...log, amount: Number(log.amount) })) })) });

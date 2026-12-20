@@ -201,24 +201,24 @@ export default function ChatPage() {
   }
 
   return <main className="chat-page mx-auto flex max-w-4xl flex-col px-4 py-4 sm:px-7 md:py-5">
-    <header className="mb-3 flex items-center justify-between">
+    <header className="mb-2 flex shrink-0 items-center justify-between sm:mb-3">
       <div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-500">Teman keuanganmu</p><h1 className="text-2xl font-black">Chat Dyna</h1></div>
-      <Link href="/" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-200">Dompet</Link>
+      <Link href="/dompet" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-200">Dompet</Link>
     </header>
-    <div className="glass-panel glass-tint-brand mb-3 grid grid-cols-[minmax(0,1fr)_minmax(7rem,9rem)] items-center gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-white shadow-lg shadow-blue-600/15 sm:mb-4 sm:p-5">
-      <div className="min-w-0"><p className="inline-flex items-center gap-2 font-extrabold"><Sparkles size={17}/> Ngobrol soal keuangan</p><p className="mt-1 text-sm text-blue-100">Tanya soal keuangan atau catat transaksi. Periksa dulu sebelum transaksi disimpan.</p><span className="mt-3 inline-flex rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90">Dyna AI · siap mendengarkan</span></div>
-      <div className="relative flex h-48 min-w-0 items-end justify-center pt-16 sm:h-60 sm:pt-16">
-        <DynaRobot3D className="h-32 w-28 shrink-0 sm:h-44 sm:w-36" label="Dyna, robot asisten chat keuangan" />
-        <div role="status" aria-live="polite" className="dyna-speech-bubble absolute right-0 top-0 z-10 rounded-2xl bg-white px-2.5 py-2 text-[10px] font-bold leading-4 text-slate-800 shadow-lg ring-1 ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-700">{getSpeechPreview(dynaSpeech)}</div>
+    <div className="glass-panel glass-tint-brand mb-2 grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(5rem,6.5rem)] items-center gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-3 text-white shadow-lg shadow-blue-600/15 sm:mb-4 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,9rem)] sm:p-5">
+      <div className="min-w-0"><p className="inline-flex items-center gap-2 text-sm font-extrabold sm:text-base"><Sparkles size={17}/> Ngobrol soal keuangan</p><p className="mt-1 text-xs leading-4 text-blue-100 sm:text-sm">Tanya atau catat uang. Semua transaksi perlu dikonfirmasi.</p><span className="mt-2 hidden rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 sm:inline-flex">Dyna AI · siap mendengarkan</span></div>
+      <div className="relative flex h-24 min-w-0 items-end justify-center pt-8 sm:h-60 sm:pt-16">
+        <DynaRobot3D className="h-20 w-20 shrink-0 sm:h-44 sm:w-36" label="Dyna, robot asisten chat keuangan" />
+        <div role="status" aria-live="polite" className="dyna-speech-bubble absolute right-0 top-0 z-10 rounded-2xl bg-white px-2 py-1.5 text-[9px] font-bold leading-3 text-slate-800 shadow-lg ring-1 ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-700 sm:px-2.5 sm:py-2 sm:text-[10px] sm:leading-4">{getSpeechPreview(dynaSpeech)}</div>
       </div>
     </div>
-    <div className="mb-3 flex flex-wrap gap-2 sm:mb-4">
+    <div className="mb-2 flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:mb-4 sm:flex-wrap">
       {examples.map((example) => (
-        <button key={example} disabled={busy || resetRequested || quotaLoading || !!quotaError || quota.remaining === 0} onClick={() => void parse(example)} className="rounded-full border border-blue-100 bg-white px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300">“{example}”</button>
+        <button key={example} disabled={busy || resetRequested || quotaLoading || !!quotaError || quota.remaining === 0} onClick={() => void parse(example)} className="shrink-0 rounded-full border border-blue-100 bg-white px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300">“{example}”</button>
       ))}
-      <button type="button" disabled={busy || resetRequested} onClick={() => setOcrOpen(true)} className="glass-panel glass-tint-teal inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-sky-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200"><Camera size={15}/>Scan struk</button>
+      <button type="button" disabled={busy || resetRequested} onClick={() => setOcrOpen(true)} className="glass-panel glass-tint-teal inline-flex shrink-0 items-center gap-1.5 rounded-full border border-teal-200 bg-sky-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200"><Camera size={15}/>Scan struk</button>
     </div>
-    <section aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-3xl border border-blue-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <section aria-live="polite" className="min-h-28 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-3xl border border-blue-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:min-h-0 sm:p-4">
       {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><p className={`glass-chat-bubble max-w-[85%] rounded-2xl px-4 py-3 text-sm ${message.role === "user" ? "glass-chat-user rounded-br-md" : "glass-chat-assistant rounded-bl-md"}`}>{message.text}</p></div>)}
       {busy && <div className="flex items-center gap-2 text-sm text-blue-600"><LoaderCircle className="animate-spin" size={17}/>Sebentar, aku cek catatanmu…</div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -248,16 +248,16 @@ export default function ChatPage() {
       </div>}
       {saved && <p className="flex items-center gap-2 text-sm font-bold text-blue-700"><Check size={16}/> Transaksi masuk ke dompet kamu.</p>}
     </section>
-    <div className="mb-1 mt-3 flex flex-wrap items-center justify-between gap-1 px-2 text-xs text-slate-500">
-      <span>Dyna membantu transaksi, keuangan, dan pertanyaan umum yang aman.</span>
+    <div className="mb-1 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-1 px-2 text-[10px] text-slate-500 sm:mt-3 sm:text-xs">
+      <span className="hidden sm:inline">Dyna membantu transaksi, keuangan, dan pertanyaan umum yang aman.</span>
       <span>{quotaLoading ? "Memuat jatah chat…" : `Sisa ${quota.remaining}/${quota.limit} chat hari ini · reset 00.00 WIB`}</span>
     </div>
     {quotaError && <p role="alert" className="mb-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{quotaError}</p>}
-    <form onSubmit={submit} className="mt-1 flex items-center gap-2 rounded-full border border-blue-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+    <form onSubmit={submit} className="mt-1 flex shrink-0 items-center gap-2 rounded-full border border-blue-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white"><Bot size={20}/></span>
       <input value={text} onChange={(event) => setText(event.target.value)} disabled={quotaLoading || !!quotaError || quota.remaining === 0 || resetRequested} placeholder={quota.remaining === 0 ? "Jatah chat hari ini habis" : "Tanya atau catat uang…"} className="min-w-0 flex-1 bg-transparent px-2 outline-none" maxLength={500}/>
       <button disabled={busy || quotaLoading || !!quotaError || quota.remaining === 0 || resetRequested || text.trim().length < 2} aria-label="Kirim" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white disabled:bg-slate-300"><Send size={17}/></button>
     </form>
-    {ocrOpen && <RecordingModal mode="ocr" onClose={() => setOcrOpen(false)} onSaved={() => { setOcrOpen(false); setMessages((current) => [...current, { role: "assistant", text: "Transaksi dari struk sudah dicatat ke dompet." }]); setDynaSpeech("Transaksi dari struk sudah dicatat ke dompet."); }} />}
+    {ocrOpen && <RecordingModal mode="ocr" onClose={() => setOcrOpen(false)} onSaved={() => { setOcrOpen(false); setMessages((current) => [...current, { role: "assistant", text: "Transaksi dari struk sudah dicatat. Saldo rekening atau dompet ikut diperbarui." }]); setDynaSpeech("Transaksi dari struk sudah dicatat. Saldo rekening atau dompet ikut diperbarui."); }} />}
   </main>;
 }

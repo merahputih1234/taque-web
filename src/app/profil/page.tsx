@@ -183,7 +183,7 @@ export default function ProfilPage() {
     budgetDraft?.monthlyIncome ?? profile.monthlyIncome,
   );
   const links = [
-    { href: "/", label: "Dompet & transaksi", description: "Lihat saldo dan riwayat", icon: Wallet },
+    { href: "/dompet", label: "Dompet & transaksi", description: "Lihat saldo dan riwayat", icon: Wallet },
     { href: "/tabungan", label: "Target tabungan", description: "Pantau progres celengan", icon: PiggyBank },
     { href: "/budget", label: "Anggaran harian & kategori bulanan", description: "Kontrol pengeluaran harian dan ringkasan limit kategori bulanan", icon: CalendarDays },
     { href: "/kredit", label: "Utang & piutang", description: "Kelola tagihan dan cicilan", icon: CreditCard },
@@ -192,7 +192,7 @@ export default function ProfilPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl bg-blue-50/60 p-4 pb-24 dark:bg-slate-950 sm:p-6">
-      <Link href="/" className="text-sm font-semibold text-blue-700">← Dashboard</Link>
+      <Link href="/dompet" className="text-sm font-semibold text-blue-700">← Dashboard</Link>
       <header className="glass-panel glass-tint-brand mt-4 flex flex-col gap-5 rounded-3xl bg-gradient-to-br from-blue-800 via-blue-700 to-teal-500 p-4 text-white shadow-lg shadow-blue-200/50 dark:shadow-none sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex min-w-0 items-center gap-4">
           <div className="relative size-24 shrink-0 rounded-full border-4 border-white/80 bg-white/15 shadow-md sm:size-28">

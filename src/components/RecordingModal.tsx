@@ -15,6 +15,17 @@ type RecordingDraft = {
   category: string;
   description: string;
   source: "MANUAL" | "DYNA_AI" | "OCR";
+  receiptType?: "PURCHASE" | "ATM_WITHDRAWAL" | "ATM_DEPOSIT" | "ASSET_TRANSFER" | "EWALLET_TOP_UP" | "INCOMING_TRANSFER" | "UNKNOWN";
+  assetId?: string;
+  sourceAssetId?: string;
+  destinationAssetId?: string;
+};
+
+type AccountAsset = {
+  id: string;
+  name: string;
+  category: "BANK_ACCOUNT" | "EWALLET" | string;
+  providerCode: string | null;
 };
 
 export default function RecordingModal({
@@ -32,6 +43,7 @@ export default function RecordingModal({
   const [draft, setDraft] = useState<RecordingDraft | null>(null);
   const [preview, setPreview] = useState("");
   const [budgetWarning, setBudgetWarning] = useState("");
+  const [assets, setAssets] = useState<AccountAsset[]>([]);
   const requestId = useRef<string | null>(null);
 
   async function save(force = false) {
@@ -41,10 +53,44 @@ export default function RecordingModal({
     const clientRequestId = requestId.current ?? (requestId.current = globalThis.crypto.randomUUID());
     try {
       const date = parseAppDateTime(draft.date, draft.time).toISOString();
-      const response = await fetch("/api/transactions", {
+      const headers = { "Content-Type": "application/json" };
+      let url = "/api/transactions";
+      let body: Record<string, unknown> = { ...draft, date, overrideBudget: force, clientRequestId };
+      if (draft.receiptType === "PURCHASE" || draft.receiptType === "INCOMING_TRANSFER") {
+        if (!draft.assetId) throw new Error("Pilih rekening atau e-wallet sumber transaksi.");
+        url = `/api/assets/${draft.assetId}/transaction`;
+        body = {
+          type: draft.receiptType === "PURCHASE" ? "EXPENSE" : "INCOME",
+          amount: draft.amount,
+          date,
+          category: draft.receiptType === "PURCHASE" ? draft.category : "Transfer masuk",
+          description: draft.description,
+          overrideBudget: force,
+        };
+      } else if (draft.receiptType === "ATM_WITHDRAWAL" || draft.receiptType === "ATM_DEPOSIT") {
+        if (!draft.assetId) throw new Error("Pilih rekening untuk transaksi ATM.");
+        url = `/api/assets/${draft.assetId}/transfer`;
+        body = {
+          type: draft.receiptType === "ATM_WITHDRAWAL" ? "WITHDRAW" : "DEPOSIT",
+          amount: draft.amount,
+          date,
+          notes: draft.description,
+        };
+      } else if (draft.receiptType === "ASSET_TRANSFER" || draft.receiptType === "EWALLET_TOP_UP") {
+        if (!draft.sourceAssetId || !draft.destinationAssetId) throw new Error("Pilih rekening sumber dan tujuan.");
+        url = "/api/assets/transfer";
+        body = {
+          fromAssetId: draft.sourceAssetId,
+          toAssetId: draft.destinationAssetId,
+          amount: draft.amount,
+          date,
+          notes: draft.description,
+        };
+      }
+      const response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...draft, date, overrideBudget: force, clientRequestId }),
+        headers,
+        body: JSON.stringify(body),
       });
       const result = await response.json();
       if (response.status === 409 && result.budgetWarning) {
@@ -122,14 +168,30 @@ export default function RecordingModal({
       const response = await fetch("/api/ocr/receipt", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Struk belum bisa dibaca. Coba foto yang lebih jelas.");
+      const assetsResponse = await fetch("/api/assets", { cache: "no-store" });
+      const accountAssets = await assetsResponse.json();
+      if (!assetsResponse.ok || !Array.isArray(accountAssets)) {
+        throw new Error(accountAssets.error || "Daftar rekening belum bisa dimuat. Coba lagi.");
+      }
+      const financialAssets = accountAssets.filter((asset: AccountAsset) =>
+        asset.category === "BANK_ACCOUNT" || asset.category === "EWALLET",
+      ) as AccountAsset[];
+      setAssets(financialAssets);
+      const sourceCode = result.paymentProviderCode || result.sourceProviderCode;
+      const sourceAsset = financialAssets.find((asset) => asset.providerCode === sourceCode);
+      const destinationAsset = financialAssets.find((asset) => asset.providerCode === result.destinationProviderCode);
       setDraft({
-        type: "EXPENSE",
-        amount: result.total ?? result.subtotal ?? 0,
+        type: result.receiptType === "INCOMING_TRANSFER" || result.receiptType === "ATM_DEPOSIT" ? "INCOME" : "EXPENSE",
+        amount: result.amount ?? 0,
         date: result.transaction_date || getAppDateKey(),
         time: result.transaction_time || getAppTimeKey(),
         category: result.suggested_category || "Belanja",
         description: result.merchant || result.raw_text || "Pembelian",
         source: "OCR",
+        receiptType: result.receiptType || "UNKNOWN",
+        assetId: sourceAsset?.id || destinationAsset?.id || "",
+        sourceAssetId: sourceAsset?.id || "",
+        destinationAssetId: destinationAsset?.id || "",
       });
     } catch (scanError) {
       setError(scanError instanceof Error ? scanError.message : "Struk belum bisa dibaca. Coba lagi.");
@@ -197,7 +259,7 @@ export default function RecordingModal({
         )}
         {draft && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            {!(mode === "ocr" && draft.receiptType && draft.receiptType !== "UNKNOWN") && <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setDraft({ ...draft, type: "EXPENSE" })}
@@ -212,13 +274,13 @@ export default function RecordingModal({
               >
                 Pemasukan
               </button>
-            </div>
-            <input
+            </div>}
+            {(!draft.receiptType || ["PURCHASE", "INCOMING_TRANSFER", "UNKNOWN"].includes(draft.receiptType)) && <input
               value={draft.category}
               onChange={(event) => setDraft({ ...draft, category: event.target.value })}
               className="w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950"
               placeholder="Kategori"
-            />
+            />}
             <input
               type="number"
               value={draft.amount || ""}
@@ -248,10 +310,45 @@ export default function RecordingModal({
             </div>
             {mode === "ocr" && (
               <>
-                <p className="text-xs text-slate-500">Jam diisi dari struk; jika tidak terbaca, TaQue memakai waktu WIB saat ini.</p>
-                {draft.type === "EXPENSE" && (
+                <p className="text-xs text-slate-500">Jam diisi dari struk; jika tidak terbaca, TaQue memakai waktu WIB saat ini. Periksa hasil OCR sebelum menyimpan.</p>
+                {["PURCHASE", "INCOMING_TRANSFER", "ATM_WITHDRAWAL", "ATM_DEPOSIT"].includes(draft.receiptType || "") && (
+                  <label className="block text-sm font-semibold">
+                    Rekening atau e-wallet
+                    <select
+                      value={draft.assetId || ""}
+                      onChange={(event) => setDraft({ ...draft, assetId: event.target.value })}
+                      className="mt-1 w-full rounded-xl border border-slate-200 p-3 font-normal dark:border-slate-700 dark:bg-slate-950"
+                    >
+                      <option value="">Pilih aset</option>
+                      {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
+                    </select>
+                  </label>
+                )}
+                {["ASSET_TRANSFER", "EWALLET_TOP_UP"].includes(draft.receiptType || "") && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-sm font-semibold">
+                      Dari
+                      <select value={draft.sourceAssetId || ""} onChange={(event) => setDraft({ ...draft, sourceAssetId: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 p-3 font-normal dark:border-slate-700 dark:bg-slate-950">
+                        <option value="">Pilih aset</option>
+                        {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-sm font-semibold">
+                      Ke
+                      <select value={draft.destinationAssetId || ""} onChange={(event) => setDraft({ ...draft, destinationAssetId: event.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 p-3 font-normal dark:border-slate-700 dark:bg-slate-950">
+                        <option value="">Pilih aset</option>
+                        {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                )}
+                {draft.receiptType && draft.receiptType !== "UNKNOWN" && (
                   <p className="glass-panel glass-tint-violet rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                    Struk dicatat sebagai pengeluaran dan akan mengurangi saldo dompet.
+                    {draft.receiptType === "PURCHASE" ? "Pembelian akan dicatat dari rekening dan tidak mengurangi saldo dompet."
+                      : draft.receiptType === "INCOMING_TRANSFER" ? "Pemasukan akan menambah saldo rekening, bukan saldo dompet."
+                        : draft.receiptType === "ATM_WITHDRAWAL" ? "Tarik tunai akan memindahkan saldo rekening ke dompet."
+                          : draft.receiptType === "ATM_DEPOSIT" ? "Setor tunai akan memindahkan saldo dompet ke rekening."
+                            : "Transfer hanya mengubah saldo aset sumber dan tujuan, tanpa dihitung sebagai pemasukan atau pengeluaran."}
                   </p>
                 )}
               </>
@@ -278,7 +375,13 @@ export default function RecordingModal({
             )}
             <button
               type="button"
-              disabled={busy || draft.amount <= 0 || !draft.category}
+              disabled={
+                busy
+                || draft.amount <= 0
+                || ((!draft.receiptType || ["PURCHASE", "INCOMING_TRANSFER", "UNKNOWN"].includes(draft.receiptType)) && !draft.category)
+                || (["PURCHASE", "INCOMING_TRANSFER", "ATM_WITHDRAWAL", "ATM_DEPOSIT"].includes(draft.receiptType || "") && !draft.assetId)
+                || (["ASSET_TRANSFER", "EWALLET_TOP_UP"].includes(draft.receiptType || "") && (!draft.sourceAssetId || !draft.destinationAssetId || draft.sourceAssetId === draft.destinationAssetId))
+              }
               onClick={() => void save()}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white disabled:opacity-50"
             >

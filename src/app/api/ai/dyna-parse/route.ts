@@ -3,6 +3,8 @@ import { z } from "zod";
 import { parseDynaMessage } from "@/lib/dyna";
 import { consumeDynaDailyQuota, DYNA_DAILY_LIMIT, getDynaDailyQuota } from "@/lib/dyna-quota";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
+import { isAssetSummaryQuestion, formatAssetSummary } from "@/lib/asset-summary";
+import { prisma } from "@/lib/prisma";
 
 const RequestSchema = z.object({ message: z.string().trim().min(2).max(500) });
 
@@ -46,6 +48,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         kind: "reset_confirmation",
         answer: "Aku bisa menghapus catatan transaksi, target tabungan, utang/piutang, dan anggaran. Akun serta profil tetap ada. Penghapusan ini tidak bisa dibatalkan; lanjutkan hanya jika kamu yakin.",
+        ...quota,
+      });
+    }
+
+    if (isAssetSummaryQuestion(body.message)) {
+      const assets = await prisma.asset.findMany({
+        where: { userId: user.id, category: { in: ["BANK_ACCOUNT", "EWALLET"] } },
+        orderBy: { createdAt: "desc" },
+        select: { name: true, category: true, providerCode: true, balance: true },
+      });
+      return NextResponse.json({
+        kind: "finance_question",
+        answer: formatAssetSummary(assets.map((asset) => ({ ...asset, balance: Number(asset.balance) }))),
         ...quota,
       });
     }

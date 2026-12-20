@@ -18,7 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const target = Number(goal.targetAmount);
       if (body.type === "WITHDRAW" && body.amount > current) throw new Error("Saldo tabungan tidak cukup.");
       if (body.type === "DEPOSIT" && current + body.amount > target) throw new Error("Setoran melebihi target tabungan.");
-      const transactions = await tx.transaction.findMany({ where: { userId: goal.userId }, select: { type: true, amount: true } });
+      const transactions = await tx.transaction.findMany({ where: { userId: goal.userId, source: { not: "ACCOUNT" } }, select: { type: true, amount: true } });
       const walletBalance = transactions.reduce((sum, item) => sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
       if (body.type === "DEPOSIT" && body.amount > walletBalance) throw new Error("Saldo dompet tidak cukup untuk setoran.");
       await tx.savingsLog.create({ data: { goalId: id, type: body.type, amount: body.amount, notes: body.notes } });
