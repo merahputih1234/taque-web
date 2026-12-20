@@ -26,6 +26,8 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
   const dragRef = useRef<DragState | null>(null);
   const positionRef = useRef<Position | null>(null);
   const [position, setPosition] = useState<Position | null>(null);
+  const [isBubbleVisible, setIsBubbleVisible] = useState(false);
+  const suppressClickRef = useRef(false);
 
   const getLimits = useCallback(() => {
     const bounds = containerRef.current?.getBoundingClientRect();
@@ -104,6 +106,7 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     const bounds = containerRef.current?.getBoundingClientRect();
     if (!bounds) return;
+    suppressClickRef.current = false;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = {
@@ -129,7 +132,13 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
   function onPointerEnd(event: ReactPointerEvent<HTMLButtonElement>) {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    if (drag.moved && positionRef.current) savePosition(positionRef.current);
+    if (drag.moved) {
+      if (positionRef.current) savePosition(positionRef.current);
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
     dragRef.current = null;
   }
 
@@ -155,7 +164,7 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
       className="dyna-companion"
       style={position ? { left: position.left, top: position.top, right: "auto", bottom: "auto" } : undefined}
     >
-      <div className="dyna-companion-bubble">
+      <div id="dyna-companion-bubble" className="dyna-companion-bubble" aria-hidden={!isBubbleVisible}>
         <span className="dyna-companion-status"><Sparkles size={13} /> Dyna siap bantu</span>
         <strong>Catat uang, yuk!</strong>
         <Link href={href} className="dyna-companion-action">Chat Dyna <ArrowRight size={14} /></Link>
@@ -164,9 +173,15 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
       <button
         type="button"
         className="dyna-companion-robot"
-        aria-label="Pindahkan maskot Dyna. Seret untuk menggeser atau gunakan tombol panah."
+        aria-label="Tampilkan atau sembunyikan pesan Dyna. Seret untuk menggeser atau gunakan tombol panah."
+        aria-expanded={isBubbleVisible}
+        aria-controls="dyna-companion-bubble"
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
-        title="Seret untuk memindahkan"
+        title="Klik untuk menampilkan pesan; seret untuk memindahkan"
+        onClick={() => {
+          if (suppressClickRef.current) return;
+          setIsBubbleVisible((visible) => !visible);
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
