@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { Camera, LoaderCircle, Send, X } from "lucide-react";
 import { parseRupiah } from "@/lib/format";
 import { getAppDateKey, getAppTimeKey, parseAppDateTime } from "@/lib/datetime";
+import { saveOfflineTransaction } from "@/lib/offline-transaction-queue";
 
 type RecordingDraft = {
   type: "INCOME" | "EXPENSE";
@@ -30,17 +32,19 @@ export default function RecordingModal({
   const [draft, setDraft] = useState<RecordingDraft | null>(null);
   const [preview, setPreview] = useState("");
   const [budgetWarning, setBudgetWarning] = useState("");
+  const requestId = useRef<string | null>(null);
 
   async function save(force = false) {
     if (!draft) return;
     setBusy(true);
     setError("");
+    const clientRequestId = requestId.current ?? (requestId.current = globalThis.crypto.randomUUID());
     try {
       const date = parseAppDateTime(draft.date, draft.time).toISOString();
       const response = await fetch("/api/transactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...draft, date, overrideBudget: force }),
+        body: JSON.stringify({ ...draft, date, overrideBudget: force, clientRequestId }),
       });
       const result = await response.json();
       if (response.status === 409 && result.budgetWarning) {
@@ -50,7 +54,26 @@ export default function RecordingModal({
       if (!response.ok) throw new Error(result.error || "Transaksi belum tersimpan. Coba lagi.");
       onSaved();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Transaksi belum tersimpan. Coba lagi.");
+      if (saveError instanceof TypeError && !force && draft.source === "MANUAL") {
+        try {
+          const ownerId = localStorage.getItem("taque-offline-owner");
+          if (!ownerId) throw new Error("Buka kembali TaQue saat online sebelum menyimpan transaksi offline.");
+          const date = parseAppDateTime(draft.date, draft.time).toISOString();
+          await saveOfflineTransaction({
+            clientRequestId,
+            ownerId,
+            status: "queued",
+            createdAt: new Date().toISOString(),
+            payload: { ...draft, source: "MANUAL", date, overrideBudget: false, clientRequestId, ownerId },
+          });
+          window.dispatchEvent(new Event("taque:offline-queue-change"));
+          onSaved();
+        } catch (queueError) {
+          setError(queueError instanceof Error ? queueError.message : "Transaksi belum masuk antrean offline.");
+        }
+      } else {
+        setError(saveError instanceof Error ? saveError.message : "Transaksi belum tersimpan. Coba lagi.");
+      }
     } finally {
       setBusy(false);
     }
@@ -153,7 +176,7 @@ export default function RecordingModal({
           <div>
             <label className="glass-panel glass-tint-violet grid min-h-44 cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-slate-300 text-slate-500">
               {preview ? (
-                <img src={preview} alt="Pratinjau struk" className="max-h-72 rounded-xl object-contain" />
+                <Image src={preview} alt="Pratinjau struk" width={800} height={600} unoptimized className="max-h-72 rounded-xl object-contain" />
               ) : (
                 <span className="text-center">
                   <Camera className="mx-auto mb-2" />

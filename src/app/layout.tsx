@@ -17,7 +17,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "TaQue — Tabungan Que",
   description: "Catat, atur, dan rencanakan keuanganmu bersama TaQue.",
-  icons: { icon: "/taque-mark.png", apple: "/taque-mark.png" },
+  applicationName: "TaQue",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "TaQue" },
+  icons: {
+    icon: "/taque-mark.png",
+    apple: [{ url: "/icons/taque-180.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

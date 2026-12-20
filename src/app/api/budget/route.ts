@@ -18,14 +18,31 @@ export async function GET() {
   try {
     const { start: today, end: tomorrow } = getAppDayRange();
     const { start: monthStart, end: nextMonth } = getAppMonthRange();
-    const [limits, todayExpenses, monthExpenses] = await Promise.all([
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+    const [limits, todayExpenses, monthExpenses, recentExpenses] = await Promise.all([
       prisma.budgetLimit.findMany({ where: { userId: user.id }, orderBy: { category: "asc" } }),
       prisma.transaction.aggregate({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: today, lt: tomorrow } }, _sum: { amount: true } }),
       prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: monthStart, lt: nextMonth } }, select: { category: true, amount: true } }),
+      prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: fourteenDaysAgo, lt: tomorrow } }, select: { category: true, amount: true } }),
     ]);
-    const categories = limits.map((limit) => {
-      const spent = monthExpenses.filter((item) => item.category === limit.category).reduce((sum, item) => sum + Number(item.amount), 0);
-      return { id: limit.id, category: limit.category, monthlyLimit: Number(limit.monthlyLimit), spent, remaining: Number(limit.monthlyLimit) - spent };
+    const spentByCategory = new Map<string, number>();
+    for (const item of monthExpenses) spentByCategory.set(item.category, (spentByCategory.get(item.category) || 0) + Number(item.amount));
+    const recentByCategory = new Map<string, number>();
+    for (const item of recentExpenses) recentByCategory.set(item.category, (recentByCategory.get(item.category) || 0) + Number(item.amount));
+    const limitsByCategory = new Map(limits.map((limit) => [limit.category, limit]));
+    const categories = [...new Set([...limitsByCategory.keys(), ...recentByCategory.keys()])].sort().map((category) => {
+      const limit = limitsByCategory.get(category);
+      const monthlyLimit = Number(limit?.monthlyLimit || 0);
+      const spent = spentByCategory.get(category) || 0;
+      const suggestedMonthlyLimit = Math.round(((recentByCategory.get(category) || 0) / 14 * 30) / 1000) * 1000;
+      return {
+        id: limit?.id || `suggestion-${category}`,
+        category,
+        monthlyLimit,
+        spent,
+        remaining: monthlyLimit ? monthlyLimit - spent : 0,
+        suggestedMonthlyLimit,
+      };
     });
     return NextResponse.json({
       dailyLimit: Number(user.dailyLimit),

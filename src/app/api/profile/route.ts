@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { sendPendingTaqueWelcome } from "@/lib/taque-whatsapp";
+import { getTransactionStreak } from "@/lib/finance-insights";
 
 const ProfileSchema = z.object({
   name: z.string().trim().min(1),
@@ -18,7 +19,11 @@ const ProfileSchema = z.object({
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorizedResponse();
-  return NextResponse.json(toProfileResponse(user));
+  const transactions = await prisma.transaction.findMany({
+    where: { userId: user.id },
+    select: { date: true },
+  });
+  return NextResponse.json(toProfileResponse(user, getTransactionStreak(transactions.map((item) => item.date))));
 }
 
 export async function PATCH(request: NextRequest) {
@@ -48,13 +53,17 @@ export async function PATCH(request: NextRequest) {
         }, { status: 502 });
       }
     }
-    return NextResponse.json(toProfileResponse(user));
+    const transactions = await prisma.transaction.findMany({
+      where: { userId: user.id },
+      select: { date: true },
+    });
+    return NextResponse.json(toProfileResponse(user, getTransactionStreak(transactions.map((item) => item.date))));
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Gagal memperbarui profil." }, { status: 400 });
   }
 }
 
-function toProfileResponse(user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>) {
+function toProfileResponse(user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>, streakCount: number) {
   return {
     email: user.email ?? "",
     hasPassword: Boolean(user.passwordHash),
@@ -66,6 +75,6 @@ function toProfileResponse(user: NonNullable<Awaited<ReturnType<typeof getCurren
     reminderEnabled: user.reminderEnabled,
     recapEnabled: user.recapEnabled,
     recapTime: user.recapTime,
-    streakCount: user.streakCount,
+    streakCount,
   };
 }

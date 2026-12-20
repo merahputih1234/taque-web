@@ -23,6 +23,7 @@ const OnboardingSchema = z.object({
 
 function onboardingResponse(user: NonNullable<Awaited<ReturnType<typeof getAuthenticatedUser>>>) {
   return {
+    userId: user.id,
     onboardingCompleted: user.onboardingCompleted,
     isAdmin: isAdminEmail(user.email) || isAdminEmail(user.googleEmail),
     onboardingGoal: user.onboardingGoal,

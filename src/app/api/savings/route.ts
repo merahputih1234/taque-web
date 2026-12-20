@@ -11,8 +11,11 @@ const GoalSchema = z.object({
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM"),
   targetDate: z.string().datetime().or(z.string().date()),
   autoAllocateEnabled: z.boolean().default(false),
-  autoAllocateDay: z.number().int().min(1).max(31).optional(),
+  autoAllocateDay: z.number().int().min(1).max(31).nullable().optional(),
   autoAllocateAmount: z.number().nonnegative().default(0),
+}).refine((body) => !body.autoAllocateEnabled || body.autoAllocateAmount > 0, {
+  message: "Masukkan nominal otomatis yang lebih besar dari nol.",
+  path: ["autoAllocateAmount"],
 });
 
 export async function GET() {

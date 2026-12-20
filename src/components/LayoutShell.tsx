@@ -6,6 +6,7 @@ import { signOut } from "next-auth/react";
 import AppNavigation from "@/components/AppNavigation";
 import DynaCompanion from "@/components/DynaCompanion";
 import SiteAnnouncement from "@/components/SiteAnnouncement";
+import OfflineSupport from "@/components/OfflineSupport";
 
 export default function LayoutShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -20,7 +21,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
     "/ketentuan-penggunaan",
   ].includes(pathname);
   const isOnboardingPage = pathname === "/onboarding";
-  const [gateResult, setGateResult] = useState<{ pathname: string; error?: string; isAdmin?: boolean } | null>(null);
+  const [gateResult, setGateResult] = useState<{ pathname: string; error?: string; isAdmin?: boolean; userId?: string } | null>(null);
   const gateState = isPublicPage
     ? "ready"
     : gateResult?.pathname !== pathname
@@ -45,7 +46,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
           return null;
         }
         if (!response.ok) throw new Error("Kami belum bisa memeriksa status akunmu. Coba lagi sebentar.");
-        return response.json() as Promise<{ onboardingCompleted: boolean; isAdmin: boolean }>;
+        return response.json() as Promise<{ onboardingCompleted: boolean; isAdmin: boolean; userId: string }>;
       })
       .then((result) => {
         if (!active || !result) return;
@@ -61,7 +62,8 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
           router.replace("/");
           return;
         }
-        setGateResult({ pathname, isAdmin: result.isAdmin });
+        localStorage.setItem("taque-offline-owner", result.userId);
+        setGateResult({ pathname, isAdmin: result.isAdmin, userId: result.userId });
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -78,6 +80,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      {!isPublicPage && gateState === "ready" && gateResult?.userId && <OfflineSupport userId={gateResult.userId} />}
       {!isPublicPage && !isOnboardingPage && gateState === "ready" && <AppNavigation isAdmin={Boolean(gateResult?.isAdmin)} />}
       {showDynaCompanion && <DynaCompanion />}
       <div className={isPublicPage || isOnboardingPage ? "min-h-screen" : `app-shell-content min-h-screen md:pl-60 ${pathname === "/chat" && gateState === "ready" ? "chat-shell" : ""}`}>

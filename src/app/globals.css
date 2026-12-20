@@ -376,44 +376,76 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
   right: 1.25rem;
   bottom: 1.25rem;
   display: flex;
-  width: min(15rem, calc(100vw - 2rem));
-  align-items: center;
-  gap: 0.25rem;
-  overflow: hidden;
+  width: max-content;
+  max-width: calc(100vw - 1rem);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  pointer-events: none;
+}
+
+.dyna-companion-bubble {
+  position: relative;
+  display: flex;
+  width: min(13.5rem, calc(100vw - 1.5rem));
+  flex-direction: column;
+  gap: 0.2rem;
   border: 1px solid rgba(183, 151, 213, 0.45);
-  border-radius: 1.5rem;
-  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border-radius: 1rem;
+  padding: 0.65rem 0.8rem;
   color: var(--foreground);
   text-decoration: none;
   background-color: rgba(255, 255, 255, 0.82);
   box-shadow: 0 20px 50px -26px rgba(39, 24, 64, 0.65);
   backdrop-filter: blur(18px) saturate(155%);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  pointer-events: auto;
 }
 
-.dyna-companion:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 24px 54px -24px rgba(39, 24, 64, 0.72);
+.dyna-companion-bubble::after {
+  position: absolute;
+  right: 1.2rem;
+  bottom: -0.36rem;
+  width: 0.68rem;
+  height: 0.68rem;
+  border-right: 1px solid rgba(183, 151, 213, 0.45);
+  border-bottom: 1px solid rgba(183, 151, 213, 0.45);
+  background-color: rgba(255, 255, 255, 0.92);
+  content: "";
+  transform: rotate(45deg);
 }
 
 .dyna-companion-robot {
-  display: block;
-  width: 5.75rem;
-  height: 7rem;
+  display: grid;
+  width: 4.25rem;
+  height: 5.25rem;
   flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  transition: filter 150ms ease;
 }
 
-.dyna-companion-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.75rem;
-  line-height: 1.25;
+.dyna-companion-robot:active {
+  cursor: grabbing;
 }
 
-.dyna-companion-copy strong {
-  font-size: 0.875rem;
+.dyna-companion-robot:hover {
+  filter: drop-shadow(0 6px 8px rgba(68, 42, 105, 0.18));
+}
+
+.dyna-companion-robot .dyna-robot-scene {
+  pointer-events: none;
+}
+
+.dyna-companion-robot:focus-visible,
+.dyna-companion-action:focus-visible {
+  outline: 3px solid #6d4bb4;
+  outline-offset: 3px;
 }
 
 .dyna-companion-status,
@@ -430,13 +462,28 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
   font-size: 0.68rem;
 }
 
+.dyna-companion-hint {
+  color: #64748b;
+  font-size: 0.65rem;
+  line-height: 1.2;
+}
+
 .dyna-dashboard-card {
   background-image: linear-gradient(120deg, rgba(112, 68, 147, 0.1), rgba(20, 181, 174, 0.08));
 }
 
 .dark .dyna-companion {
+  color: var(--foreground);
+}
+
+.dark .dyna-companion-bubble {
   border-color: rgba(183, 151, 213, 0.24);
-  background-color: rgba(40, 34, 53, 0.88);
+  background-color: rgba(40, 34, 53, 0.92);
+}
+
+.dark .dyna-companion-bubble::after {
+  border-color: rgba(183, 151, 213, 0.24);
+  background-color: rgba(40, 34, 53, 0.92);
 }
 
 .dark .dyna-companion-status,
@@ -444,11 +491,24 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
   color: #c8a9ff;
 }
 
+.dark .dyna-companion-hint {
+  color: #cbd5e1;
+}
+
 @media (max-width: 767px) {
   .dyna-companion {
     right: 0.75rem;
     bottom: calc(5.35rem + env(safe-area-inset-bottom, 0px));
-    width: min(14rem, calc(100vw - 1.5rem));
+  }
+
+  .dyna-companion-bubble {
+    width: min(12.5rem, calc(100vw - 1rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dyna-companion-robot {
+    transition: none;
   }
 }
 

@@ -164,11 +164,13 @@ export default function DynaRobot3D({
           if (event.key === "ArrowRight") userYaw += 0.25;
         };
 
-        canvas.addEventListener("pointerdown", onPointerDown);
-        canvas.addEventListener("pointermove", onPointerMove);
-        canvas.addEventListener("pointerup", onPointerEnd);
-        canvas.addEventListener("pointercancel", onPointerEnd);
-        if (!decorative) canvas.addEventListener("keydown", onKeyDown);
+        if (!decorative) {
+          canvas.addEventListener("pointerdown", onPointerDown);
+          canvas.addEventListener("pointermove", onPointerMove);
+          canvas.addEventListener("pointerup", onPointerEnd);
+          canvas.addEventListener("pointercancel", onPointerEnd);
+          canvas.addEventListener("keydown", onKeyDown);
+        }
         resizeObserver = new ResizeObserver(resize);
         if (host) resizeObserver.observe(host);
         intersectionObserver = new IntersectionObserver(([entry]) => {
@@ -200,11 +202,13 @@ export default function DynaRobot3D({
         frameId = window.requestAnimationFrame(render);
 
         return () => {
-          canvas.removeEventListener("pointerdown", onPointerDown);
-          canvas.removeEventListener("pointermove", onPointerMove);
-          canvas.removeEventListener("pointerup", onPointerEnd);
-          canvas.removeEventListener("pointercancel", onPointerEnd);
-          if (!decorative) canvas.removeEventListener("keydown", onKeyDown);
+          if (!decorative) {
+            canvas.removeEventListener("pointerdown", onPointerDown);
+            canvas.removeEventListener("pointermove", onPointerMove);
+            canvas.removeEventListener("pointerup", onPointerEnd);
+            canvas.removeEventListener("pointercancel", onPointerEnd);
+            canvas.removeEventListener("keydown", onKeyDown);
+          }
         };
       } catch {
         if (!disposed) setFailed(true);

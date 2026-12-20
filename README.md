@@ -304,6 +304,25 @@ memerlukan header `x-cron-secret` dengan nilai yang sama seperti `CRON_SECRET`.
 Simpan secret di konfigurasi scheduler yang terlindungi, bukan di repository
 atau URL. Waktu rekap dan pengingat mengikuti WIB (`Asia/Jakarta`).
 
+Untuk rekap WhatsApp mingguan, jadwalkan `POST` ke
+`http://localhost:3000/api/cron/weekly-recap` setiap Senin mulai pukul 08.00 WIB
+dengan header `x-cron-secret` yang sama. Rekap memakai preferensi rekap akun dan
+mengirim pengeluaran minggu sebelumnya, kategori terboros dibanding minggu sebelumnya,
+sisa kontrol anggaran, serta streak pencatatan.
+
+TaQue juga menyediakan manifest PWA dan antrean transaksi manual saat offline.
+Antrean disimpan lokal per akun dan disinkronkan dengan ID unik saat koneksi pulih;
+pengeluaran yang melewati limit tidak dipaksakan masuk dan perlu diperiksa di web.
+Limit kategori disarankan dari rerata pengeluaran 14 hari. Pola rutin disarankan
+setelah transaksi dengan deskripsi dan kategori serupa muncul pada bulan berbeda;
+jadwal hanya mengirim pengingat WhatsApp pada tanggal terpilih, tidak membuat atau
+membayar transaksi otomatis.
+Template target membantu mengisi nama dan kategori. Alokasi tabungan otomatis
+berjalan saat transaksi pemasukan berhasil dicatat dan dibatasi oleh nominal
+pemasukan serta sisa target.
+Setelah pembaruan skema, cadangkan database lalu jalankan `npm run db:push` dan
+`npm run db:generate` sebelum membangun ulang web.
+
 ### 7. Periksa dan rawat layanan
 
 Setelah domain dan HTTPS aktif, buka `https://DOMAIN_KAMU`, coba daftar/login,

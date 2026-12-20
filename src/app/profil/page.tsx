@@ -8,6 +8,8 @@ import { ArrowRight, Bell, BookOpen, BriefcaseBusiness, CalendarDays, Camera, Ci
 import SignOutButton from "@/components/SignOutButton";
 import AccountSecuritySettings from "@/components/AccountSecuritySettings";
 import AccountDeletionSettings from "@/components/AccountDeletionSettings";
+import { getDailyBudgetSummary } from "@/lib/finance-insights";
+import { formatRupiah } from "@/lib/format";
 
 type Profile = {
   email: string;
@@ -44,6 +46,7 @@ export default function ProfilPage() {
   const [photoMessage, setPhotoMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState<{ monthlyIncome: number; dailyLimit: number } | null>(null);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -175,10 +178,14 @@ export default function ProfilPage() {
   }
 
   if (!profile) return <main className="mx-auto max-w-3xl p-6">{error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p> : "Sebentar, profilmu sedang dibuka..."}</main>;
+  const budgetSummary = getDailyBudgetSummary(
+    budgetDraft?.dailyLimit ?? profile.dailyLimit,
+    budgetDraft?.monthlyIncome ?? profile.monthlyIncome,
+  );
   const links = [
     { href: "/", label: "Dompet & transaksi", description: "Lihat saldo dan riwayat", icon: Wallet },
     { href: "/tabungan", label: "Target tabungan", description: "Pantau progres celengan", icon: PiggyBank },
-    { href: "/budget", label: "Budget bulanan", description: "Atur limit pengeluaran", icon: CalendarDays },
+    { href: "/budget", label: "Anggaran harian & kategori bulanan", description: "Kontrol pengeluaran harian dan ringkasan limit kategori bulanan", icon: CalendarDays },
     { href: "/kredit", label: "Utang & piutang", description: "Kelola tagihan dan cicilan", icon: CreditCard },
     { href: "/chat", label: "Chat Dyna", description: "Catat transaksi dengan chat", icon: BookOpen },
   ];
@@ -202,7 +209,7 @@ export default function ProfilPage() {
             <p className="text-xs font-semibold tracking-wide text-blue-100">PENGATURAN AKUN</p>
             <h1 className="mt-1 break-words text-2xl font-black sm:text-3xl">{profile.name}</h1>
             <p className="mt-1 text-sm text-blue-100">{profile.jobTitle || "Mengatur keuangan pribadi"}</p>
-            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs"><span aria-hidden>🔥</span> {profile.streakCount} hari mencatat transaksi</div>
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs"><span aria-hidden>🔥</span> {profile.streakCount} hari aktif mencatat transaksi</div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -224,14 +231,26 @@ export default function ProfilPage() {
       </header>
 
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <form onSubmit={(event) => void save(event)} onChange={() => setSaved(false)} className="mt-5 grid gap-4 xl:grid-cols-2">
+      <form onSubmit={(event) => void save(event)} onChange={(event) => {
+        setSaved(false);
+        const form = event.currentTarget;
+        setBudgetDraft({
+          monthlyIncome: Number(new FormData(form).get("monthlyIncome") || 0),
+          dailyLimit: Number(new FormData(form).get("dailyLimit") || 0),
+        });
+      }} className="mt-5 grid gap-4 xl:grid-cols-2">
         <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800">
           <h2 className="text-lg font-black">Profil & Pengingat</h2>
           <label className="block text-sm font-semibold">Nama<input name="name" defaultValue={profile.name} required className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" /></label>
           <label className="block text-sm font-semibold"><span className="inline-flex items-center gap-2"><BriefcaseBusiness size={15} /> Pekerjaan</span><input name="jobTitle" defaultValue={profile.jobTitle || ""} className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" placeholder="Contoh: Karyawan" /></label>
           <label className="block text-sm font-semibold">Perkiraan pemasukan per bulan (Rp)<input name="monthlyIncome" defaultValue={profile.monthlyIncome} min="0" step="1" type="number" className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" /></label>
-          <p className="-mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">Dipakai untuk rekomendasi budget; tidak dicatat sebagai transaksi pemasukan.</p>
+          <p className="-mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">Dipakai untuk rekomendasi anggaran; tidak dicatat sebagai transaksi pemasukan.</p>
           <label className="block text-sm font-semibold">Batas pengeluaran harian (Rp)<input name="dailyLimit" defaultValue={profile.dailyLimit} min="0" type="number" className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" /></label>
+          {budgetSummary.exceedsIncome && (
+            <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+              Batas harianmu setara sekitar {formatRupiah(budgetSummary.estimatedMonthlySpend)} per bulan, lebih besar dari pemasukan {formatRupiah(budgetDraft?.monthlyIncome ?? profile.monthlyIncome)}. Selisih perkiraannya {formatRupiah(budgetSummary.monthlyShortfall)}.
+            </p>
+          )}
           <label className="flex items-center justify-between gap-3 rounded-xl bg-blue-50 p-3 text-sm font-semibold dark:bg-slate-800">
             <span className="flex items-center gap-2"><Bell size={16} /> Pengingat untuk mencatat</span>
             <span className="relative inline-flex">
@@ -269,8 +288,10 @@ export default function ProfilPage() {
               {profile.phoneWa ? "Nomor ini sudah tersimpan. Pastikan kamu mengirim pesan ke Dyna dari nomor yang sama." : "Belum ada nomor WhatsApp. Tambahkan nomormu, lalu simpan agar Dyna bisa menyapamu dan menerima catatan."}
             </p>
           </section>
+        </div>
+        <div className="xl:col-span-2">
           <button disabled={busy} className="w-full rounded-xl bg-blue-700 py-3 font-bold text-white shadow-sm transition hover:bg-blue-800 disabled:opacity-50">{busy ? "Menyimpan..." : "Simpan Profil"}</button>
-          {saved && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Profil dan pengaturan WhatsApp sudah tersimpan.</p>}
+          {saved && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Profil dan pengaturan WhatsApp sudah tersimpan.</p>}
         </div>
       </form>
 

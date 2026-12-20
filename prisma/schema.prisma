@@ -58,6 +58,7 @@ enum AssetTransferType {
 enum NotificationType {
   REMINDER
   DAILY_RECAP
+  WEEKLY_RECAP
   CREDIT_DUE
   SAVINGS_AUTO
 }
@@ -107,6 +108,7 @@ model User {
   savingsGoals               SavingsGoal[]
   notifications              Notification[]
   budgetLimits               BudgetLimit[]
+  recurringExpenses          RecurringExpense[]
   accountChallenges          AccountChallenge[]
   dynaDailyUsages            DynaDailyUsage[]
 
@@ -175,6 +177,7 @@ model ProfilePhoto {
 model Transaction {
   id          String            @id @default(cuid())
   userId      String
+  clientRequestId String?
   type        TransactionType
   category    String
   amount      Decimal           @db.Decimal(15, 2)
@@ -187,6 +190,7 @@ model Transaction {
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, date])
+  @@unique([userId, clientRequestId])
   @@map("transactions")
 }
 
@@ -310,4 +314,23 @@ model BudgetLimit {
 
   @@unique([userId, category])
   @@map("budget_limits")
+}
+
+model RecurringExpense {
+  id                String   @id @default(cuid())
+  userId            String
+  title             String
+  amount            Decimal  @db.Decimal(15, 2)
+  category          String
+  dayOfMonth        Int
+  active            Boolean  @default(true)
+  reminderEnabled   Boolean  @default(true)
+  lastReminderMonth String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, title, dayOfMonth])
+  @@index([userId, dayOfMonth, active])
+  @@map("recurring_expenses")
 }
