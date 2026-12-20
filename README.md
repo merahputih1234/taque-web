@@ -41,7 +41,7 @@ SMTP dan `NEXTAUTH_SECRET` di `.env.local`; contoh untuk Gmail:
 
 ```text
 EMAIL_SERVER_HOST="smtp.gmail.com"
-EMAIL_SERVER_PORT="465"
+EMAIL_SERVER_PORT="4**"
 EMAIL_SERVER_USER="alamat-kamu@gmail.com"
 EMAIL_SERVER_PASSWORD="GMAIL_APP_PASSWORD"
 EMAIL_FROM="TaQue <alamat-kamu@gmail.com>"
@@ -55,7 +55,7 @@ tabungan pertama. Perkiraan pemasukan disimpan terpisah dari transaksi dan bisa
 diedit dari Profil. Login Google dengan alamat yang sama otomatis memakai profil
 akun email tersebut.
 
-Email `merahputih12305@gmail.com` memiliki akses admin setelah masuk melalui email
+Email `@gmail.com` memiliki akses admin setelah masuk melalui email
 terverifikasi atau Google. Buka `/admin` untuk melihat metrik layanan, mengubah
 email, nama, pekerjaan, WhatsApp, atau menetapkan kata sandi baru pengguna,
 membekukan/mengaktifkan akun, serta mengubah teks dashboard dan pengumuman situs.
@@ -73,7 +73,7 @@ Gunakan PostgreSQL lokal atau server melalui pgAdmin4 atau psql. Buat database b
 salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL`:
 
 ```text
-postgresql://postgres:PASSWORD@localhost:5432/taque?schema=public
+postgresql://postgres:PASSWORD@localhost:54**/taque?schema=public
 ```
 
 Setelah PostgreSQL tersedia:
@@ -158,12 +158,12 @@ dan belum berisi data dari database lokal.
 Untuk domain TaQue, record berikut sudah aktif. Saat memakai domain lain,
 buat record serupa di panel DNS:
 
-- Record `A` untuk host `@` menuju `43.157.243.195` (`taque.my.id`).
+- Record `A` untuk host `@` menuju `43.157.***.***` (`taque.my.id`).
 - Record `CNAME` untuk host `www` menuju `taque.my.id`.
 - Record `AAAA` hanya jika VPS memiliki IPv6 publik yang sudah dikonfigurasi.
 
 Di menu **Security/Firewall** aaPanel, izinkan SSH dan port web `80` serta
-`443`. Jangan membuka PostgreSQL `5432` atau port aplikasi/bot `3000`, `3100`,
+`443`. Jangan membuka PostgreSQL `54**` atau port aplikasi/bot `3000`, `3100`,
 dan `3101` ke internet. Setelah DNS mengarah ke VPS, tambahkan domain utama dan
 `www` pada menu **Website** aaPanel.
 
