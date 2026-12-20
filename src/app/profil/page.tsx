@@ -8,6 +8,7 @@ import { ArrowRight, Bell, BookOpen, BriefcaseBusiness, CalendarDays, Camera, Ci
 import SignOutButton from "@/components/SignOutButton";
 import AccountSecuritySettings from "@/components/AccountSecuritySettings";
 import AccountDeletionSettings from "@/components/AccountDeletionSettings";
+import FinanceResetSettings from "@/components/FinanceResetSettings";
 import { getDailyBudgetSummary } from "@/lib/finance-insights";
 import { formatRupiah } from "@/lib/format";
 
@@ -355,6 +356,7 @@ export default function ProfilPage() {
           <span className="flex-1"><b className="block text-sm">Unduh laporan PDF</b><span className="text-xs text-slate-500 dark:text-slate-400">Transaksi bulan ini</span></span>
           <ArrowRight size={17} className="text-slate-400"/>
         </a>
+        <FinanceResetSettings />
       </section>
 
       <section className="mt-4 space-y-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800">

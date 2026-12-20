@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
       const savingsGoals = await tx.savingsGoal.deleteMany({ where: { userId: user.id } });
       const budgetLimits = await tx.budgetLimit.deleteMany({ where: { userId: user.id } });
       const notifications = await tx.notification.deleteMany({ where: { userId: user.id } });
+      const recurringExpenses = await tx.recurringExpense.deleteMany({ where: { userId: user.id } });
 
       await tx.user.update({
         where: { id: user.id },
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
         savingsGoals: savingsGoals.count,
         budgetLimits: budgetLimits.count,
         notifications: notifications.count,
+        recurringExpenses: recurringExpenses.count,
       };
     });
 
