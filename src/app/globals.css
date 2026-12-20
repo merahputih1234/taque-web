@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f6fa;
+  --foreground: #241a32;
 }
 
 @theme inline {
@@ -10,17 +10,402 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-blue-50: #f5f1fa;
+  --color-blue-100: #e9def4;
+  --color-blue-200: #d4bee9;
+  --color-blue-300: #b797d5;
+  --color-blue-400: #9067b8;
+  --color-blue-500: #704493;
+  --color-blue-600: #522779;
+  --color-blue-700: #3e1b62;
+  --color-blue-800: #32174f;
+  --color-blue-900: #28143e;
+  --color-blue-950: #1b102b;
+
+  --color-indigo-50: #e8fbfa;
+  --color-indigo-100: #c9f4f1;
+  --color-indigo-200: #9de9e4;
+  --color-indigo-300: #68d8d2;
+  --color-indigo-400: #36c7c0;
+  --color-indigo-500: #14b5ae;
+  --color-indigo-600: #0e9c98;
+  --color-indigo-700: #0e8280;
+  --color-indigo-800: #126966;
+  --color-indigo-900: #145653;
+  --color-indigo-950: #0b3534;
+
+  --color-sky-50: #e8fbfa;
+  --color-sky-100: #c9f4f1;
+  --color-sky-200: #9de9e4;
+  --color-sky-300: #68d8d2;
+  --color-sky-400: #36c7c0;
+  --color-sky-500: #14b5ae;
+  --color-sky-600: #0e9c98;
+  --color-sky-700: #0e8280;
+  --color-sky-800: #126966;
+  --color-sky-900: #145653;
+  --color-sky-950: #0b3534;
+
+  --color-red-50: #fff2ef;
+  --color-red-100: #ffe2dc;
+  --color-red-200: #ffc7bc;
+  --color-red-300: #ffa08f;
+  --color-red-400: #fa7d68;
+  --color-red-500: #ef654f;
+  --color-red-600: #da4d38;
+  --color-red-700: #b83b2a;
+  --color-red-800: #963326;
+  --color-red-900: #7b3027;
+  --color-red-950: #43160f;
+
+  --color-slate-800: #383044;
+  --color-slate-900: #282235;
+  --color-slate-950: #191523;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --background: #171321;
+  --foreground: #f2edf8;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
+  min-height: 100%;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background-image:
+    radial-gradient(900px circle at 8% 8%, rgba(183, 151, 213, 0.2), transparent 58%),
+    radial-gradient(760px circle at 92% 18%, rgba(104, 216, 210, 0.18), transparent 54%);
+  background-attachment: fixed;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(900px circle at 8% 8%, rgba(112, 68, 147, 0.22), transparent 58%),
+    radial-gradient(760px circle at 92% 18%, rgba(20, 156, 152, 0.16), transparent 54%);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+main {
+  animation: page-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+main > * {
+  animation: page-enter 460ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+main > :nth-child(2) {
+  animation-delay: 45ms;
+}
+
+main > :nth-child(3) {
+  animation-delay: 90ms;
+}
+
+main > :nth-child(4) {
+  animation-delay: 135ms;
+}
+
+main > :nth-child(5) {
+  animation-delay: 180ms;
+}
+
+main :is(div, section)[class*="grid"] > article:nth-child(2) {
+  animation-delay: 55ms;
+}
+
+main :is(div, section)[class*="grid"] > article:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+main :is(div, section)[class*="grid"] > article:nth-child(4) {
+  animation-delay: 145ms;
+}
+
+button,
+a[href],
+input,
+select,
+textarea,
+summary {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  a[href]:hover,
+  summary:hover {
+    transform: translateY(-2px);
+  }
+
+  button:not(:disabled):hover > svg,
+  a[href]:hover > svg {
+    transform: scale(1.07);
+  }
+}
+
+button:not(:disabled):active,
+a[href]:active,
+summary:active {
+  transform: scale(0.98);
+}
+
+button > svg,
+a[href] > svg {
+  transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a[href]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid rgba(112, 68, 147, 0.62);
+  outline-offset: 3px;
+}
+
+.glass-panel,
+main :is(section, article, aside, form)[class*="rounded"],
+main :is(div, a)[class*="rounded"][class*="bg-white"] {
+  border-color: rgba(255, 255, 255, 0.68);
+  background-color: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    0 16px 42px -30px rgba(39, 24, 64, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.76);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  backdrop-filter: blur(20px) saturate(155%);
+  animation: panel-enter 480ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.dark .glass-panel,
+.dark main :is(section, article, aside, form)[class*="rounded"],
+.dark main :is(div, a)[class*="rounded"][class*="bg-white"] {
+  border-color: rgba(226, 216, 245, 0.12);
+  background-color: rgba(40, 34, 53, 0.72);
+  box-shadow:
+    0 18px 46px -30px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.glass-tint-violet {
+  background-color: rgba(112, 68, 147, 0.14);
+}
+
+.glass-tint-teal {
+  background-color: rgba(20, 181, 174, 0.13);
+}
+
+.glass-tint-emerald {
+  background-color: rgba(16, 185, 129, 0.13);
+}
+
+.glass-tint-amber {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+
+.glass-tint-rose {
+  background-color: rgba(239, 101, 79, 0.13);
+}
+
+.glass-tint-brand {
+  background-image: linear-gradient(135deg, rgba(82, 39, 121, 0.78), rgba(14, 156, 152, 0.72));
+}
+
+.glass-tint-midnight {
+  background-image: linear-gradient(135deg, rgba(25, 21, 35, 0.86), rgba(62, 27, 98, 0.74));
+}
+
+.glass-color-card {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background-color: transparent;
+  box-shadow:
+    0 14px 36px -24px rgba(39, 24, 64, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  animation: panel-enter 480ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.glass-color-card.glass-tint-violet {
+  background-image: linear-gradient(135deg, rgba(112, 68, 147, 0.78), rgba(82, 39, 121, 0.64));
+}
+
+.glass-color-card.glass-tint-teal {
+  background-image: linear-gradient(135deg, rgba(20, 181, 174, 0.48), rgba(14, 156, 152, 0.32));
+}
+
+.glass-chat-bubble {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 10px 24px -20px rgba(39, 24, 64, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  backdrop-filter: blur(16px) saturate(155%);
+  animation: panel-enter 360ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.glass-chat-user {
+  background-image: linear-gradient(135deg, rgba(112, 68, 147, 0.84), rgba(82, 39, 121, 0.72));
+  color: white;
+}
+
+.glass-chat-assistant {
+  background-color: rgba(112, 68, 147, 0.12);
+  color: #383044;
+}
+
+.dark .glass-tint-violet {
+  background-color: rgba(144, 103, 184, 0.2);
+}
+
+.dark .glass-tint-teal {
+  background-color: rgba(54, 199, 192, 0.16);
+}
+
+.dark .glass-tint-emerald {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+
+.dark .glass-tint-amber {
+  background-color: rgba(245, 158, 11, 0.17);
+}
+
+.dark .glass-tint-rose {
+  background-color: rgba(239, 101, 79, 0.17);
+}
+
+.dark .glass-chat-assistant {
+  background-color: rgba(144, 103, 184, 0.2);
+  color: #f2edf8;
+}
+
+.dark .glass-tint-brand {
+  background-image: linear-gradient(135deg, rgba(62, 27, 98, 0.8), rgba(14, 105, 102, 0.76));
+}
+
+.dark .glass-tint-midnight {
+  background-image: linear-gradient(135deg, rgba(25, 21, 35, 0.86), rgba(40, 20, 62, 0.78));
+}
+
+.dark .glass-color-card {
+  background-color: transparent;
+}
+
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-50"],
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-100"] {
+  background-color: rgba(112, 68, 147, 0.13);
+}
+
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-50"],
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-100"] {
+  background-color: rgba(20, 181, 174, 0.13);
+}
+
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-50"],
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-100"] {
+  background-color: rgba(16, 185, 129, 0.13);
+}
+
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-50"],
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-100"] {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-50"],
+main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-100"] {
+  background-color: rgba(239, 101, 79, 0.13);
+}
+
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-50"],
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-100"] {
+  background-color: rgba(144, 103, 184, 0.2);
+}
+
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-50"],
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-100"] {
+  background-color: rgba(54, 199, 192, 0.16);
+}
+
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-50"],
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-100"] {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-50"],
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-100"] {
+  background-color: rgba(245, 158, 11, 0.17);
+}
+
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-50"],
+.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-100"] {
+  background-color: rgba(239, 101, 79, 0.17);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel,
+  main :is(section, article, aside, form)[class*="rounded"],
+  main :is(div, a)[class*="rounded"][class*="bg-white"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #d4bee9;
+  color: #28143e;
 }

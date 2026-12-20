@@ -1,0 +1,167 @@
+import { timingSafeEqual } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { parseDynaMessage } from "@/lib/dyna";
+import { isAdminEmail } from "@/lib/admin";
+import { prisma } from "@/lib/prisma";
+import { getTransactionBudgetWarning } from "@/lib/transaction-budget";
+import { getAppDayRange, parseAppDate } from "@/lib/datetime";
+
+const TransactionSchema = z.object({
+  type: z.enum(["INCOME", "EXPENSE"]),
+  amount: z.number().positive(),
+  date: z.string().datetime().or(z.string().date()),
+  category: z.string().trim().min(1),
+  description: z.string().trim().default(""),
+});
+const RequestSchema = z.object({
+  action: z.enum(["profile", "recap_today", "credit_schedule", "savings_schedule", "parse_transaction", "record_transaction"]).default("recap_today"),
+  senderId: z.string().trim().min(7).max(32),
+  message: z.string().trim().min(2).max(500).optional(),
+  transaction: TransactionSchema.optional(),
+});
+
+function isValidSecret(provided: string | null, expected: string) {
+  if (!provided) return false;
+  const providedBuffer = Buffer.from(provided);
+  const expectedBuffer = Buffer.from(expected);
+  return providedBuffer.length === expectedBuffer.length && timingSafeEqual(providedBuffer, expectedBuffer);
+}
+
+function normalizePhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+}
+
+export async function POST(request: NextRequest) {
+  const expectedSecret = process.env.WA_WEBHOOK_SECRET;
+  if (!expectedSecret?.trim()) {
+    return NextResponse.json({ error: "WA_WEBHOOK_SECRET belum dikonfigurasi." }, { status: 503 });
+  }
+  if (!isValidSecret(request.headers.get("x-webhook-secret"), expectedSecret)) {
+    return NextResponse.json({ error: "Webhook secret tidak valid." }, { status: 401 });
+  }
+
+  try {
+    const body = RequestSchema.parse(await request.json());
+    const phoneUsers = await prisma.user.findMany({
+      where: { phoneWa: { not: null } },
+    });
+    const configuredUsers = phoneUsers.filter((item) =>
+      item.onboardingCompleted || isAdminEmail(item.email) || isAdminEmail(item.googleEmail),
+    );
+    if (!configuredUsers.length) {
+      return NextResponse.json({ error: "Simpan nomor WhatsApp pemilik di Profil TaQue sebelum memakai integrasi." }, { status: 409 });
+    }
+    const matchingUsers = configuredUsers.filter((item) => item.phoneWa && normalizePhone(body.senderId) === normalizePhone(item.phoneWa));
+    if (!matchingUsers.length) {
+      return NextResponse.json({ error: "Nomor WhatsApp ini tidak diizinkan untuk data TaQue." }, { status: 403 });
+    }
+    if (matchingUsers.length > 1) {
+      return NextResponse.json({ error: "Nomor WhatsApp terhubung ke lebih dari satu profil. Pastikan setiap profil memakai nomor berbeda." }, { status: 409 });
+    }
+    const user = matchingUsers[0];
+    if (user.isFrozen) {
+      return NextResponse.json({ error: "Akun TaQue ini sedang dibekukan." }, { status: 403 });
+    }
+
+    if (body.action === "profile") {
+      return NextResponse.json({ ok: true, action: body.action, name: user.name });
+    }
+
+    if (body.action === "credit_schedule") {
+      const credits = await prisma.credit.findMany({
+        where: { userId: user.id, status: { not: "PAID" } },
+        orderBy: { dueDate: "asc" },
+      });
+      return NextResponse.json({
+        ok: true,
+        action: body.action,
+        credits: credits.map((item) => ({
+          title: item.title,
+          personName: item.personName,
+          totalAmount: Number(item.totalAmount),
+          paidAmount: Number(item.paidAmount),
+          dueDate: item.dueDate,
+          remainingAmount: Number(item.totalAmount) - Number(item.paidAmount),
+          type: item.type,
+        })),
+      });
+    }
+
+    if (body.action === "savings_schedule") {
+      const goals = await prisma.savingsGoal.findMany({
+        where: { userId: user.id },
+        orderBy: { targetDate: "asc" },
+      });
+      return NextResponse.json({
+        ok: true,
+        action: body.action,
+        goals: goals.map((item) => ({
+          name: item.name,
+          category: item.category,
+          targetAmount: Number(item.targetAmount),
+          currentAmount: Number(item.currentAmount),
+          targetDate: item.targetDate,
+        })),
+      });
+    }
+
+    if (body.action === "parse_transaction") {
+      if (!body.message) return NextResponse.json({ error: "Isi transaksi belum diberikan." }, { status: 400 });
+      return NextResponse.json({ ok: true, action: body.action, transaction: await parseDynaMessage(body.message) });
+    }
+
+    if (body.action === "record_transaction") {
+      if (!body.transaction) return NextResponse.json({ error: "Data transaksi belum diberikan." }, { status: 400 });
+      const budgetWarning = await getTransactionBudgetWarning(user.id, Number(user.dailyLimit), body.transaction);
+      if (budgetWarning) {
+        return NextResponse.json({
+          error: budgetWarning.scope === "daily"
+            ? "Transaksi melewati batas budget harian."
+            : `Transaksi kategori ${budgetWarning.category} melewati limit bulanan.`,
+          budgetWarning,
+        }, { status: 409 });
+      }
+      const transaction = await prisma.transaction.create({
+        data: {
+          userId: user.id,
+          ...body.transaction,
+          date: parseAppDate(body.transaction.date),
+          source: "DYNA_AI",
+        },
+      });
+      return NextResponse.json({
+        ok: true,
+        action: body.action,
+        transaction: { ...transaction, amount: Number(transaction.amount) },
+      }, { status: 201 });
+    }
+
+    const { start, end } = getAppDayRange();
+    const [transactions, allTransactions] = await Promise.all([
+      prisma.transaction.findMany({
+        where: { userId: user.id, date: { gte: start, lt: end } },
+        orderBy: { date: "desc" },
+      }),
+      prisma.transaction.findMany({
+        where: { userId: user.id },
+        select: { type: true, amount: true },
+      }),
+    ]);
+    const income = transactions.filter((item) => item.type === "INCOME").reduce((sum, item) => sum + Number(item.amount), 0);
+    const expense = transactions.filter((item) => item.type === "EXPENSE").reduce((sum, item) => sum + Number(item.amount), 0);
+    const walletBalance = allTransactions.reduce((sum, item) => sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
+    return NextResponse.json({
+      ok: true,
+      action: "recap_today",
+      income,
+      expense,
+      walletBalance,
+      transactions: transactions.map((item) => ({ ...item, amount: Number(item.amount) })),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Permintaan bot WhatsApp gagal diproses.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}

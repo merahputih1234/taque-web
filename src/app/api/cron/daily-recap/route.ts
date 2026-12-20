@@ -1,0 +1,70 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAppDayRange, getAppTimeKey } from "@/lib/datetime";
+
+export async function POST(request: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
+    return NextResponse.json({ error: "Cron secret tidak valid." }, { status: 401 });
+  }
+
+  const webhookUrl = process.env.WA_BOT_WEBHOOK_URL;
+  const webhookSecret = process.env.WA_WEBHOOK_SECRET;
+  const now = new Date();
+  const currentTime = getAppTimeKey(now);
+  const { start, end } = getAppDayRange(now);
+  const users = await prisma.user.findMany({ where: { recapEnabled: true, recapTime: currentTime, isFrozen: false } });
+  const notifications: { phoneWa: string; name: string; income: number; expense: number; walletBalance: number }[] = [];
+
+  for (const user of users) {
+    const [transactions, allTimeTotals] = await Promise.all([
+      prisma.transaction.findMany({
+        where: { userId: user.id, date: { gte: start, lt: end } },
+        select: { type: true, amount: true },
+      }),
+      prisma.transaction.groupBy({
+        by: ["type"],
+        where: { userId: user.id },
+        _sum: { amount: true },
+      }),
+    ]);
+    const income = transactions
+      .filter((item) => item.type === "INCOME")
+      .reduce((sum, item) => sum + Number(item.amount), 0);
+    const expense = transactions
+      .filter((item) => item.type === "EXPENSE")
+      .reduce((sum, item) => sum + Number(item.amount), 0);
+    const message = `Pemasukan hari ini: Rp ${income.toLocaleString("id-ID")}. Pengeluaran hari ini: Rp ${expense.toLocaleString("id-ID")}.`;
+    await prisma.notification.create({
+      data: { userId: user.id, type: "DAILY_RECAP", title: "Rekap Harian", message, scheduledFor: now },
+    });
+    if (user.phoneWa) {
+      notifications.push({
+        phoneWa: user.phoneWa,
+        name: user.name,
+        income,
+        expense,
+        walletBalance: allTimeTotals.reduce(
+          (sum, item) => sum + (item.type === "INCOME" ? Number(item._sum.amount || 0) : -Number(item._sum.amount || 0)),
+          0,
+        ),
+      });
+    }
+  }
+
+  if (webhookUrl && notifications.length) {
+    if (!webhookSecret) {
+      return NextResponse.json({ error: "WA_WEBHOOK_SECRET belum dikonfigurasi." }, { status: 503 });
+    }
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-webhook-secret": webhookSecret },
+      body: JSON.stringify({ type: "daily_recap", notifications }),
+    });
+    if (!response.ok) {
+      return NextResponse.json({ error: "Bot WhatsApp gagal mengirim rekap harian." }, { status: 502 });
+    }
+  }
+
+  return NextResponse.json({ ok: true, notified: users.length, whatsappRecipients: notifications.length });
+}

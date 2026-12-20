@@ -1,0 +1,226 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowDownLeft, ArrowUpRight, Bot, Camera, ChevronRight,
+  Eye, EyeOff, FileDown, Plus, Search, Sparkles, Wallet, X,
+} from "lucide-react";
+import { formatRupiah } from "@/lib/format";
+import { formatAppDate, getAppDateKey } from "@/lib/datetime";
+import RecordingModal from "@/components/RecordingModal";
+
+type Transaction = {
+  id: string;
+  type: "INCOME" | "EXPENSE";
+  category: string;
+  amount: number;
+  date: string;
+  description: string;
+  source: string;
+  isRead: boolean;
+};
+type DashboardData = {
+  totalIncome: number;
+  totalExpense: number;
+  walletBalance: number;
+  totalSavings: number;
+  totalWealth: number;
+  today: string;
+  nearestCredit: null | { title: string; personName: string; totalAmount: number; paidAmount: number; dueDate: string };
+  prioritySaving: null | { name: string; targetAmount: number; currentAmount: number; targetDate: string };
+  transactions: Transaction[];
+};
+const periods = [
+  ["today", "Hari Ini"], ["week", "Minggu Ini"], ["month", "Bulan Ini"], ["all", "Semua"],
+] as const;
+
+export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashboardTitle: string; dashboardSubtitle: string }) {
+  const [period, setPeriod] = useState<(typeof periods)[number][0]>("month");
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [mode, setMode] = useState<"manual" | "dyna" | "ocr" | null>(null);
+  const [activeDetail, setActiveDetail] = useState<"INCOME" | "EXPENSE" | null>(null);
+  const [transaction, setTransaction] = useState<Transaction | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [showBalance, setShowBalance] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/dashboard?period=${period}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Dashboard belum bisa dibuka. Coba lagi sebentar.");
+      setData(result);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Data belum bisa dimuat. Coba lagi sebentar.");
+    } finally {
+      setLoading(false);
+    }
+  }, [period]);
+  // The promise updates state after the dashboard request completes.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void load(); }, [load]);
+
+  const visibleTransactions = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("id-ID");
+    if (!query) return data?.transactions ?? [];
+    return (data?.transactions ?? []).filter((item) =>
+      `${item.category} ${item.description} ${item.amount}`.toLocaleLowerCase("id-ID").includes(query),
+    );
+  }, [data, search]);
+  const groupedTransactions = useMemo(() => {
+    const groups = new Map<string, Transaction[]>();
+    for (const item of visibleTransactions) {
+      const key = getAppDateKey(new Date(item.date));
+      groups.set(key, [...(groups.get(key) ?? []), item]);
+    }
+    return [...groups.entries()];
+  }, [visibleTransactions]);
+
+  async function openTransaction(item: Transaction) {
+    setTransaction(item);
+    if (!item.isRead) {
+      try {
+        await fetch(`/api/transactions/${item.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ isRead: true }),
+        });
+        await load();
+      } catch {
+        setError("Transaksi sudah terbuka, tapi status dibacanya belum sempat diperbarui.");
+      }
+    }
+  }
+
+  return (
+    <main className="mx-auto min-h-screen max-w-6xl px-4 pb-24 pt-5 sm:px-7 md:px-10 md:pb-10">
+      <header className="mb-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 md:hidden">
+          <div className="glass-panel glass-tint-violet grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800">
+            <Image src="/taque-logo.png" alt="TaQue — Tabungan Que" width={768} height={768} className="size-[66px] object-contain" />
+          </div>
+          <div><p className="font-extrabold leading-5">TaQue</p><p className="text-[11px] font-semibold text-slate-500">Catat uangmu dengan rapi.</p></div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setSearchOpen((value) => !value)} aria-label="Cari transaksi" className="grid h-11 w-11 place-items-center rounded-full border border-blue-100 bg-white text-blue-600 dark:border-slate-700 dark:bg-slate-900"><Search size={19}/></button>
+          <a href={`/api/reports/pdf?period=${period}`} className="grid h-11 w-11 place-items-center rounded-full border border-blue-100 bg-white text-blue-600 dark:border-slate-700 dark:bg-slate-900" aria-label="Unduh laporan PDF"><FileDown size={19}/></a>
+          <button onClick={() => setQuickOpen(true)} aria-label="Tambah transaksi" className="grid h-11 w-11 place-items-center rounded-full bg-blue-700 text-white shadow-sm shadow-blue-900/20 md:hidden"><Plus size={20}/></button>
+        </div>
+      </header>
+
+      {searchOpen && <div className="glass-panel mb-5 flex items-center gap-2 rounded-2xl border border-blue-200 bg-white px-4 py-2 shadow-sm dark:bg-slate-900"><Search size={18} className="text-blue-500"/><input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari transaksi atau nominal..." className="min-w-0 flex-1 bg-transparent py-2 outline-none"/><button onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Tutup pencarian"><X size={18}/></button></div>}
+
+      {data?.today && <div className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-slate-400">{formatAppDate(data.today, { weekday: "long", day: "numeric", month: "long" })}</div>}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{dashboardTitle}</h1><p className="mt-1 text-slate-500">{dashboardSubtitle}</p></div>
+        <Link href="/chat" className="hidden items-center gap-2 rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 sm:flex"><Sparkles size={17}/> Catat via Chat</Link>
+      </div>
+
+      {error && <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {loading || !data ? <div className="mb-5 h-72 animate-pulse rounded-[2rem] bg-blue-100 dark:bg-slate-800"/> : (
+        <>
+          <section className="overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="glass-panel glass-tint-brand relative m-2 rounded-[1.7rem] bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-600 px-6 py-7 text-center text-white shadow-lg shadow-blue-900/15 sm:px-10 sm:py-9">
+              <span className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold"><ArrowUpRight size={15}/> IDR</span>
+              <button onClick={() => setShowBalance((value) => !value)} aria-label="Tampilkan atau sembunyikan saldo" className="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button>
+              <p className="mt-9 text-xs font-extrabold uppercase tracking-[.2em] text-blue-100">Total Saldo</p>
+              <p className="mt-2 text-4xl font-black sm:text-5xl">{showBalance ? formatRupiah(data.totalWealth) : "••••••••"}</p>
+            </div>
+            <div className="grid grid-cols-2 divide-x divide-blue-100 px-5 py-5 dark:divide-slate-700">
+              <div className="text-center"><p className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400"><Wallet size={16} className="text-blue-500"/> Dompet</p><p className="mt-1 text-lg font-extrabold">{showBalance ? formatRupiah(data.walletBalance) : "••••"}</p></div>
+              <div className="text-center"><p className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400"><span className="text-blue-500">◈</span> Tabungan</p><p className="mt-1 text-lg font-extrabold">{showBalance ? formatRupiah(data.totalSavings) : "••••"}</p></div>
+            </div>
+          </section>
+
+          <section className="mt-5 grid gap-3 sm:grid-cols-2">
+            <Link href="/kredit" className="group flex items-center justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900">
+              <span className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950"><ArrowDownLeft size={18}/></span><span><b className="block">Utang & Piutang</b><small className="text-slate-400">Kelola tagihan</small></span></span><ChevronRight className="text-blue-400"/>
+            </Link>
+            <Link href="/tabungan" className="group flex items-center justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900">
+              <span className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-sky-50 text-sky-600 dark:bg-sky-950"><span className="text-lg">◈</span></span><span><b className="block">Target Tabungan</b><small className="text-slate-400">{data.prioritySaving?.name ?? "Mulai menabung"}</small></span></span><ChevronRight className="text-blue-400"/>
+            </Link>
+          </section>
+
+          <section className="mt-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="flex flex-1 gap-1 rounded-full border border-blue-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+                {periods.map(([value, label]) => <button key={value} onClick={() => setPeriod(value)} className={`flex-1 rounded-full px-2 py-2 text-xs font-extrabold transition sm:text-sm ${period === value ? "bg-blue-600 text-white shadow" : "text-slate-500 hover:bg-blue-50 dark:hover:bg-slate-800"}`}>{label}</button>)}
+              </div>
+              <span className="hidden rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-600 sm:inline">Ringkasan</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => setActiveDetail("INCOME")} className="glass-color-card glass-tint-violet rounded-3xl bg-blue-600 p-4 text-left text-white shadow-md shadow-blue-600/15 transition hover:-translate-y-0.5 sm:p-5">
+                <span className="flex items-center justify-between"><span className="text-xs font-black uppercase tracking-widest text-blue-100">Pemasukan</span><ArrowUpRight className="rounded-full bg-white/15 p-1" size={30}/></span>
+                <span className="mt-6 block text-xl font-black sm:text-2xl">{formatRupiah(data.totalIncome)}</span><span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold">Lihat detail <ChevronRight className="ml-1" size={14}/></span>
+              </button>
+              <button onClick={() => setActiveDetail("EXPENSE")} className="glass-color-card glass-tint-teal rounded-3xl bg-sky-100 p-4 text-left text-blue-900 shadow-sm transition hover:-translate-y-0.5 dark:bg-blue-950 dark:text-blue-100 sm:p-5">
+                <span className="flex items-center justify-between"><span className="text-xs font-black uppercase tracking-widest text-blue-500">Pengeluaran</span><ArrowDownLeft className="rounded-full bg-blue-600 p-1 text-white" size={30}/></span>
+                <span className="mt-6 block text-xl font-black sm:text-2xl">{formatRupiah(data.totalExpense)}</span><span className="mt-3 inline-flex rounded-full bg-blue-600/10 px-3 py-1 text-[11px] font-bold text-blue-700 dark:text-blue-200">Lihat detail <ChevronRight className="ml-1" size={14}/></span>
+              </button>
+            </div>
+          </section>
+
+          {data.prioritySaving && <Link href="/tabungan" className="mt-5 block rounded-2xl border border-blue-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between"><span className="text-sm font-bold">Target utama · {data.prioritySaving.name}</span><span className="text-xs font-extrabold text-blue-600">{Math.round(data.prioritySaving.currentAmount / data.prioritySaving.targetAmount * 100)}%</span></div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-blue-50 dark:bg-slate-800"><div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, data.prioritySaving.currentAmount / data.prioritySaving.targetAmount * 100)}%` }}/></div>
+          </Link>}
+
+          <section className="mt-7">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black">Riwayat Transaksi</h2><button onClick={() => setQuickOpen(true)} className="hidden items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white sm:flex"><Plus size={17}/> Catat uang</button></div>
+            {!visibleTransactions.length ? <div className="rounded-3xl border border-dashed border-blue-200 bg-white px-5 py-12 text-center dark:border-slate-700 dark:bg-slate-900"><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-500 dark:bg-blue-950"><FileDown/></div><p className="mt-3 font-bold">Belum ada catatan transaksi</p><p className="mt-1 text-sm text-slate-400">Transaksi yang dicatat akan langsung muncul di sini.</p><button onClick={() => setQuickOpen(true)} className="mt-4 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-bold text-white">Catat transaksi</button></div> :
+              groupedTransactions.map(([day, items]) => <div key={day} className="mb-4"><h3 className="mb-2 px-1 text-xs font-extrabold uppercase tracking-widest text-slate-400">{formatAppDate(day, { weekday: "long", day: "numeric", month: "long" })}</h3><div className="overflow-hidden rounded-2xl border border-blue-50 bg-white dark:border-slate-800 dark:bg-slate-900">
+                {items.map((item) => <button key={item.id} onClick={() => void openTransaction(item)} className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3.5 text-left last:border-0 dark:border-slate-800">
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${item.type === "INCOME" ? "bg-blue-50 text-blue-600 dark:bg-blue-950" : "bg-sky-50 text-sky-700 dark:bg-sky-950"}`}>{item.type === "INCOME" ? <ArrowDownLeft size={19}/> : <ArrowUpRight size={19}/>}</span>
+                  <span className="min-w-0 flex-1"><span className="flex items-center gap-2 font-bold">{item.category}{!item.isRead && <span className="h-2 w-2 rounded-full bg-blue-500"/>}</span><span className="block truncate text-xs text-slate-400">{item.description || "Tanpa catatan"}</span></span>
+                  <span className={`whitespace-nowrap text-sm font-extrabold ${item.type === "INCOME" ? "text-blue-600" : "text-slate-700 dark:text-slate-200"}`}>{item.type === "INCOME" ? "+" : "-"}{formatRupiah(item.amount)}</span>
+                </button>)}
+              </div></div>)}
+          </section>
+        </>
+      )}
+      {quickOpen && <QuickSheet onClose={() => setQuickOpen(false)} onSelect={(value) => { setQuickOpen(false); setMode(value); }}/>}
+      {mode && <RecordingModal mode={mode} onClose={() => setMode(null)} onSaved={() => { setMode(null); void load(); }}/>}
+      {activeDetail && <TransactionListModal type={activeDetail} transactions={data?.transactions ?? []} onClose={() => setActiveDetail(null)} onSelect={(item) => { setActiveDetail(null); void openTransaction(item); }}/>}
+      {transaction && <TransactionModal item={transaction} onClose={() => setTransaction(null)} onChanged={() => { setTransaction(null); void load(); }}/>}
+    </main>
+  );
+}
+
+function QuickSheet({ onClose, onSelect }: { onClose: () => void; onSelect: (value: "manual" | "dyna" | "ocr") => void }) {
+  const options = [
+    { value: "manual" as const, label: "Catat Manual", description: "Pemasukan atau pengeluaran", icon: Plus },
+    { value: "dyna" as const, label: "Dyna AI", description: "Catat dengan bahasa natural", icon: Bot },
+    { value: "ocr" as const, label: "Scan Struk", description: "Foto struk dan baca otomatis", icon: Camera },
+  ];
+  return <div className="fixed inset-0 z-50 bg-slate-950/40" onMouseDown={onClose}><section onMouseDown={(event) => event.stopPropagation()} className="absolute inset-x-0 bottom-0 rounded-t-[2rem] bg-white p-5 dark:bg-slate-900 sm:inset-x-auto sm:bottom-8 sm:left-1/2 sm:w-[min(100%-2rem,30rem)] sm:-translate-x-1/2 sm:rounded-[2rem]"><div className="mb-4 flex items-center justify-between"><h2 className="font-black">Pilih Menu Transaksi</h2><button onClick={onClose} aria-label="Tutup"><X/></button></div>{options.map(({ value, label, description, icon: Icon }) => <button key={value} onClick={() => onSelect(value)} className="flex w-full items-center gap-3 rounded-2xl p-3 text-left hover:bg-blue-50 dark:hover:bg-slate-800"><span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Icon/></span><span><b className="block">{label}</b><small className="text-slate-400">{description}</small></span><ChevronRight className="ml-auto text-blue-400"/></button>)}</section></div>;
+}
+
+function TransactionListModal({ type, transactions, onClose, onSelect }: { type: "INCOME" | "EXPENSE"; transactions: Transaction[]; onClose: () => void; onSelect: (item: Transaction) => void }) {
+  const items = transactions.filter((item) => item.type === type);
+  return <Modal onClose={onClose}><div className="border-b border-slate-100 p-5 dark:border-slate-800"><h2 className="text-xl font-black">{type === "INCOME" ? "Detail Pemasukan" : "Detail Pengeluaran"}</h2><p className="mt-1 text-sm text-slate-400">Periode terpilih</p></div>{items.length ? items.map((item) => <button key={item.id} onClick={() => onSelect(item)} className="flex w-full items-center gap-3 border-b px-5 py-4 text-left dark:border-slate-800"><span className="min-w-0 flex-1"><b className="block">{item.category}</b><small className="text-slate-400">{formatAppDate(item.date, { dateStyle: "short" })} · {item.description}</small></span><b className="text-blue-700">{formatRupiah(item.amount)}</b></button>) : <div className="px-5 py-16 text-center text-slate-500">Belum ada catatan {type === "INCOME" ? "pemasukan" : "pengeluaran"}.</div>}</Modal>;
+}
+
+function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onClose: () => void; onChanged: () => void }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function remove() {
+    if (!window.confirm("Hapus transaksi ini?")) return;
+    setBusy(true);
+    const response = await fetch(`/api/transactions/${item.id}`, { method: "DELETE" });
+    const result = await response.json();
+    if (!response.ok) { setError(result.error || "Transaksi belum bisa dihapus. Coba lagi."); setBusy(false); return; }
+    onChanged();
+  }
+  return <Modal onClose={onClose}><div className="p-5"><div className="flex items-start justify-between"><div><p className="text-sm font-bold text-blue-600">{item.type === "INCOME" ? "PEMASUKAN" : "PENGELUARAN"}</p><h2 className="mt-1 text-xl font-black">{item.category}</h2></div><button onClick={onClose} aria-label="Tutup"><X/></button></div><p className="mt-5 text-3xl font-black">{formatRupiah(item.amount)}</p><p className="mt-2 text-sm text-slate-500">{formatAppDate(item.date, { dateStyle: "medium", timeStyle: "short" })}</p><p className="mt-4 rounded-2xl bg-blue-50 p-4 text-sm dark:bg-slate-800">{item.description || "Tidak ada catatan tambahan."}</p>{error&&<p className="mt-3 text-sm text-red-600">{error}</p>}<div className="mt-5 grid grid-cols-2 gap-3"><button onClick={onClose} className="rounded-xl border border-blue-100 py-3 font-bold text-blue-700">Tutup</button><button disabled={busy} onClick={() => void remove()} className="rounded-xl bg-red-50 py-3 font-bold text-red-600 disabled:opacity-50">Hapus</button></div></div></Modal>;
+}
+
+function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/50 p-4" onMouseDown={onClose}><section onMouseDown={(event) => event.stopPropagation()} className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[2rem] bg-white shadow-2xl dark:bg-slate-900">{children}</section></div>;
+}
