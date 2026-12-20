@@ -23,6 +23,8 @@ Isi `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` pada `.env.local`.
 `GOOGLE_ALLOWED_EMAIL` bersifat opsional dan hanya digunakan untuk menautkan
 data profil tunggal lama ke akun pemilik saat migrasi pertama; akun lain akan
 mendapat profil baru yang terpisah.
+Atur `ADMIN_EMAIL` di `.env.local` ke alamat akun yang diberi akses admin.
+Jika kosong, tidak ada akun yang mendapat akses admin.
 Isi `NEXTAUTH_SECRET` dengan nilai acak, misalnya hasil perintah:
 
 ```bash
@@ -41,7 +43,7 @@ SMTP dan `NEXTAUTH_SECRET` di `.env.local`; contoh untuk Gmail:
 
 ```text
 EMAIL_SERVER_HOST="smtp.gmail.com"
-EMAIL_SERVER_PORT="4**"
+EMAIL_SERVER_PORT="465"
 EMAIL_SERVER_USER="alamat-kamu@gmail.com"
 EMAIL_SERVER_PASSWORD="GMAIL_APP_PASSWORD"
 EMAIL_FROM="TaQue <alamat-kamu@gmail.com>"
@@ -55,10 +57,11 @@ tabungan pertama. Perkiraan pemasukan disimpan terpisah dari transaksi dan bisa
 diedit dari Profil. Login Google dengan alamat yang sama otomatis memakai profil
 akun email tersebut.
 
-Email `@gmail.com` memiliki akses admin setelah masuk melalui email
-terverifikasi atau Google. Buka `/admin` untuk melihat metrik layanan, mengubah
-email, nama, pekerjaan, WhatsApp, atau menetapkan kata sandi baru pengguna,
-membekukan/mengaktifkan akun, serta mengubah teks dashboard dan pengumuman situs.
+Alamat yang ditetapkan pada `ADMIN_EMAIL` memiliki akses admin setelah masuk
+melalui email terverifikasi atau Google. Buka `/admin` untuk melihat metrik
+layanan, mengubah email, nama, pekerjaan, WhatsApp, atau menetapkan kata sandi
+baru pengguna, membekukan/mengaktifkan akun, serta mengubah teks dashboard dan
+pengumuman situs.
 Pengguna dapat mengganti email dengan kode konfirmasi, mengganti kata sandi dari
 Profil, atau mengatur ulang kata sandi memakai kode dari halaman login.
 Foto profil dapat diunggah atau dihapus dari halaman Profil. Foto disimpan di
@@ -96,9 +99,9 @@ Jangan commit atau kirim nilai secret tersebut ke komponen klien.
 ### Bot WhatsApp Dyna lokal
 
 Jalankan bot di komputer yang sama dengan TaQue. Atur `WA_BOT_WEBHOOK_URL` ke
-`http://127.0.0.1:3100/webhook` dan samakan `WA_WEBHOOK_SECRET` dengan
+`http://localhost:3100/webhook` dan samakan `WA_WEBHOOK_SECRET` dengan
 `TAQUE_WEBHOOK_SECRET` di `.env` bot. Di bot, atur `TAQUE_API_URL` ke
-`http://127.0.0.1:3000`. Atur nomor pemilik dari bagian **WhatsApp Dyna** di
+`http://localhost:3000`. Atur nomor pemilik dari bagian **WhatsApp Dyna** di
 halaman Profil TaQue; endpoint memeriksa nomor pengirim terhadap profil sebelum
 membaca atau menyimpan data, jadi `ALLOWED_NUMBERS` tidak perlu diubah untuk
 perintah TaQue. Saat onboarding, pengguna yang memasukkan nomor WhatsApp akan
@@ -143,7 +146,7 @@ Source berada di `/www/wwwroot/taque-web`, database PostgreSQL `taque` memakai
 pengguna khusus `taque_app`, dan web berjalan sebagai layanan systemd
 `taque-web`. `https://taque.my.id` sudah aktif dengan sertifikat Let's Encrypt;
 HTTP dan `www` diarahkan ke HTTPS, sementara aplikasi tetap hanya mendengarkan
-di `127.0.0.1:3000`. Certbot menangani pembaruan sertifikat otomatis. Google
+di `localhost:3000`. Certbot menangani pembaruan sertifikat otomatis. Google
 OAuth, SMTP, dan Gemini sudah dikonfigurasi di environment produksi; endpoint
 NextAuth sudah mendeteksi provider Google. SMTP dan Gemini belum diuji dengan
 pengiriman email atau permintaan API. Bot WhatsApp sudah dipasang terpisah di
@@ -158,7 +161,7 @@ dan belum berisi data dari database lokal.
 Untuk domain TaQue, record berikut sudah aktif. Saat memakai domain lain,
 buat record serupa di panel DNS:
 
-- Record `A` untuk host `@` menuju `43.157.***.***` (`taque.my.id`).
+- Record `A` untuk host `@` menuju IP VPS Anda (`taque.my.id`).
 - Record `CNAME` untuk host `www` menuju `taque.my.id`.
 - Record `AAAA` hanya jika VPS memiliki IPv6 publik yang sudah dikonfigurasi.
 
@@ -187,19 +190,19 @@ Jika password berisi karakter khusus, URL-encode password tersebut di
 Clone repository TaQue dan repository bot ke direktori terpisah di server.
 Di folder TaQue, pasang dependency dan buat `.env` berdasarkan `.env.example`.
 Prisma membaca `.env`; batasi izin file agar hanya pengguna layanan yang bisa
-membacanya. Sebelum domain siap, `NEXTAUTH_URL` tetap `http://127.0.0.1:3000`
+membacanya. Sebelum domain siap, `NEXTAUTH_URL` tetap `http://localhost:3000`
 untuk staging lokal. Setelah domain dan HTTPS aktif, ubah ke
 `https://DOMAIN_KAMU`, lalu restart layanan. Isi setidaknya:
-`DATABASE_URL`, `NEXTAUTH_SECRET`, konfigurasi SMTP, dan OAuth Google jika
-metode login tersebut akan digunakan. Atur juga `GEMINI_API_KEY` jika fitur AI
-akan dipakai.
+`DATABASE_URL`, `NEXTAUTH_SECRET`, `ADMIN_EMAIL`, konfigurasi SMTP, dan OAuth
+Google jika metode login tersebut akan digunakan. Atur juga `GEMINI_API_KEY`
+jika fitur AI akan dipakai.
 
 Untuk login Google, tambahkan origin `https://DOMAIN_KAMU` dan redirect URI
 `https://DOMAIN_KAMU/api/auth/callback/google` di Google Cloud Console.
 Untuk pendaftaran email, siapkan SMTP yang bisa mengirim email dari VPS.
 
 Di `.env`, atur `WA_BOT_WEBHOOK_URL` ke
-`http://127.0.0.1:3100/webhook`. Samakan `WA_WEBHOOK_SECRET` dengan
+`http://localhost:3100/webhook`. Samakan `WA_WEBHOOK_SECRET` dengan
 `TAQUE_WEBHOOK_SECRET` di `.env` bot, dan isi `CRON_SECRET` dengan nilai acak
 yang hanya diketahui server dan scheduler. Jangan commit atau membagikan file
 env maupun nilainya.
@@ -258,10 +261,10 @@ Untuk menampilkan QR dengan jelas tanpa membuka port publik, dari komputer
 jalankan tunnel SSH berikut dan biarkan terminal terbuka:
 
 ```bash
-ssh -N -L 3102:127.0.0.1:3102 ubuntu@43.157.243.195
+ssh -N -L 3102:localhost:3102 ubuntu@IP_VPS_ANDA
 ```
 
-Buka `http://127.0.0.1:3102` pada browser komputer, lalu di ponsel pilih
+Buka `http://localhost:3102` pada browser komputer, lalu di ponsel pilih
 **WhatsApp > Perangkat tertaut > Tautkan perangkat** dan scan QR. Jangan bagikan
 QR atau membuka port `3102` di firewall. Periksa log koneksi dengan
 `sudo journalctl -u taque-whatsapp -f`.
@@ -284,7 +287,7 @@ instalasi domain baru.
 Di **Website**, buka pengaturan domain lalu tambahkan reverse proxy ke:
 
 ```text
-Target: http://127.0.0.1:3000
+Target: http://localhost:3000
 ```
 
 Simpan perubahan Nginx melalui aaPanel. Setelah DNS domain mengarah ke VPS,
@@ -295,8 +298,8 @@ dan aktifkan pengalihan HTTPS. Jangan membuat reverse proxy langsung ke port
 ### 6. Jadwalkan rekap dan pengingat
 
 Gunakan menu **Cron** aaPanel atau scheduler tepercaya untuk mengirim request
-`POST` ke `http://127.0.0.1:3000/api/cron/daily-recap` setiap menit. Kirim juga
-request `POST` ke `http://127.0.0.1:3000/api/cron/wa-reminder` sekali sehari. Keduanya
+`POST` ke `http://localhost:3000/api/cron/daily-recap` setiap menit. Kirim juga
+request `POST` ke `http://localhost:3000/api/cron/wa-reminder` sekali sehari. Keduanya
 memerlukan header `x-cron-secret` dengan nilai yang sama seperti `CRON_SECRET`.
 Simpan secret di konfigurasi scheduler yang terlindungi, bukan di repository
 atau URL. Waktu rekap dan pengingat mengikuti WIB (`Asia/Jakarta`).

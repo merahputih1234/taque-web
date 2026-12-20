@@ -3,10 +3,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { findAccountByEmail } from "@/lib/accounts";
 
-export const ADMIN_EMAIL = "merahputih12305@gmail.com";
-
 export function isAdminEmail(email?: string | null) {
-  return email?.trim().toLowerCase() === ADMIN_EMAIL;
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  return Boolean(adminEmail && email?.trim().toLowerCase() === adminEmail);
 }
 
 export async function getAdminAccount() {
