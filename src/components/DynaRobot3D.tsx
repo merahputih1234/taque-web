@@ -26,6 +26,7 @@ export default function DynaRobot3D({
 }: DynaRobot3DProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const decorative = label.length === 0;
 
   useEffect(() => {
     let disposed = false;
@@ -167,7 +168,7 @@ export default function DynaRobot3D({
         canvas.addEventListener("pointermove", onPointerMove);
         canvas.addEventListener("pointerup", onPointerEnd);
         canvas.addEventListener("pointercancel", onPointerEnd);
-        canvas.addEventListener("keydown", onKeyDown);
+        if (!decorative) canvas.addEventListener("keydown", onKeyDown);
         resizeObserver = new ResizeObserver(resize);
         if (host) resizeObserver.observe(host);
         intersectionObserver = new IntersectionObserver(([entry]) => {
@@ -203,7 +204,7 @@ export default function DynaRobot3D({
           canvas.removeEventListener("pointermove", onPointerMove);
           canvas.removeEventListener("pointerup", onPointerEnd);
           canvas.removeEventListener("pointercancel", onPointerEnd);
-          canvas.removeEventListener("keydown", onKeyDown);
+          if (!decorative) canvas.removeEventListener("keydown", onKeyDown);
         };
       } catch {
         if (!disposed) setFailed(true);
@@ -222,11 +223,18 @@ export default function DynaRobot3D({
       if (dyna) disposeObject(dyna);
       renderer?.dispose();
     };
-  }, []);
+  }, [decorative]);
 
   return (
-    <div className={`dyna-robot-scene ${className}`} role="img" aria-label={label}>
-      <canvas ref={canvasRef} aria-hidden="true" tabIndex={0} />
+    <div className={`dyna-robot-scene ${className}`}>
+      <canvas
+        ref={canvasRef}
+        role={decorative ? undefined : "img"}
+        aria-label={decorative ? undefined : `${label}. Gunakan tombol panah kiri/kanan atau seret untuk memutar.`}
+        aria-keyshortcuts={decorative ? undefined : "ArrowLeft ArrowRight"}
+        aria-hidden={decorative || undefined}
+        tabIndex={decorative ? undefined : 0}
+      />
       {failed && <span className="dyna-robot-fallback" aria-hidden="true"><Bot size={30} /></span>}
     </div>
   );
