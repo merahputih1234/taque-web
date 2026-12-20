@@ -20,8 +20,8 @@ export async function GET() {
     const { start: monthStart, end: nextMonth } = getAppMonthRange();
     const [limits, todayExpenses, monthExpenses] = await Promise.all([
       prisma.budgetLimit.findMany({ where: { userId: user.id }, orderBy: { category: "asc" } }),
-      prisma.transaction.aggregate({ where: { userId: user.id, type: "EXPENSE", date: { gte: today, lt: tomorrow } }, _sum: { amount: true } }),
-      prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", date: { gte: monthStart, lt: nextMonth } }, select: { category: true, amount: true } }),
+      prisma.transaction.aggregate({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: today, lt: tomorrow } }, _sum: { amount: true } }),
+      prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: monthStart, lt: nextMonth } }, select: { category: true, amount: true } }),
     ]);
     const categories = limits.map((limit) => {
       const spent = monthExpenses.filter((item) => item.category === limit.category).reduce((sum, item) => sum + Number(item.amount), 0);

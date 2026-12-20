@@ -18,6 +18,7 @@ enum TransactionSource {
   OCR
   SAVINGS
   CREDIT
+  ASSET
 }
 
 enum CreditType {
@@ -38,6 +39,18 @@ enum Priority {
 }
 
 enum SavingsLogType {
+  DEPOSIT
+  WITHDRAW
+}
+
+enum AssetCategory {
+  DEPOSIT
+  INVESTMENT
+  GOLD
+  OTHER
+}
+
+enum AssetTransferType {
   DEPOSIT
   WITHDRAW
 }
@@ -89,6 +102,7 @@ model User {
   updatedAt                  DateTime           @updatedAt
   profilePhoto               ProfilePhoto?
   transactions               Transaction[]
+  assets                     Asset[]
   credits                    Credit[]
   savingsGoals               SavingsGoal[]
   notifications              Notification[]
@@ -240,6 +254,34 @@ model SavingsLog {
 
   @@index([goalId])
   @@map("savings_logs")
+}
+
+model Asset {
+  id        String          @id @default(cuid())
+  userId    String
+  name      String
+  category  AssetCategory   @default(OTHER)
+  balance   Decimal         @default(0) @db.Decimal(15, 2)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transfers AssetTransfer[]
+
+  @@index([userId, createdAt])
+  @@map("assets")
+}
+
+model AssetTransfer {
+  id        String            @id @default(cuid())
+  assetId   String
+  type      AssetTransferType
+  amount    Decimal           @db.Decimal(15, 2)
+  notes     String?
+  createdAt DateTime          @default(now())
+  asset     Asset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, createdAt])
+  @@map("asset_transfers")
 }
 
 model Notification {

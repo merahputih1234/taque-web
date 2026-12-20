@@ -28,14 +28,14 @@ export async function getTransactionBudgetWarning(
   const { start: monthStart, end: monthEnd } = getAppMonthRange(date);
   const [daily, categoryBudget, categorySpent] = await Promise.all([
     prisma.transaction.aggregate({
-      where: { userId, type: "EXPENSE", date: { gte: dayStart, lt: dayEnd } },
+      where: { userId, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: dayStart, lt: dayEnd } },
       _sum: { amount: true },
     }),
     prisma.budgetLimit.findUnique({
       where: { userId_category: { userId, category: transaction.category } },
     }),
     prisma.transaction.aggregate({
-      where: { userId, type: "EXPENSE", category: transaction.category, date: { gte: monthStart, lt: monthEnd } },
+      where: { userId, type: "EXPENSE", source: { not: "ASSET" }, category: transaction.category, date: { gte: monthStart, lt: monthEnd } },
       _sum: { amount: true },
     }),
   ]);

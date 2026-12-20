@@ -29,6 +29,7 @@ export async function POST(request: NextRequest) {
   try {
     const deleted = await prisma.$transaction(async (tx) => {
       const transactions = await tx.transaction.deleteMany({ where: { userId: user.id } });
+      const assets = await tx.asset.deleteMany({ where: { userId: user.id } });
       const credits = await tx.credit.deleteMany({ where: { userId: user.id } });
       const savingsGoals = await tx.savingsGoal.deleteMany({ where: { userId: user.id } });
       const budgetLimits = await tx.budgetLimit.deleteMany({ where: { userId: user.id } });
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
 
       return {
         transactions: transactions.count,
+        assets: assets.count,
         credits: credits.count,
         savingsGoals: savingsGoals.count,
         budgetLimits: budgetLimits.count,

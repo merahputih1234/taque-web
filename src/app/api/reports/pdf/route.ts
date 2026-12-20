@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     const period = (request.nextUrl.searchParams.get("period") || "month") as Period;
     const range = getPeriodRange(period);
     const transactions = await prisma.transaction.findMany({
-      where: { userId: user.id, ...(range ? { date: range } : {}) },
+      where: { userId: user.id, source: { not: "ASSET" }, ...(range ? { date: range } : {}) },
       orderBy: { date: "desc" },
     });
     const income = transactions.filter((item) => item.type === "INCOME").reduce((sum, item) => sum + Number(item.amount), 0);

@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   for (const user of users) {
     const [transactions, allTimeTotals] = await Promise.all([
       prisma.transaction.findMany({
-        where: { userId: user.id, date: { gte: start, lt: end } },
+        where: { userId: user.id, source: { not: "ASSET" }, date: { gte: start, lt: end } },
         select: { type: true, amount: true },
       }),
       prisma.transaction.groupBy({

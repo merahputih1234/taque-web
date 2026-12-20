@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
     const { start, end } = getAppDayRange();
     const [transactions, allTransactions] = await Promise.all([
       prisma.transaction.findMany({
-        where: { userId: user.id, date: { gte: start, lt: end } },
+        where: { userId: user.id, source: { not: "ASSET" }, date: { gte: start, lt: end } },
         orderBy: { date: "desc" },
       }),
       prisma.transaction.findMany({

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowDownLeft, ArrowUpRight, Bot, Camera, ChevronRight,
-  Eye, EyeOff, FileDown, Plus, Search, Sparkles, Wallet, X,
+  ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Bot, Camera, ChevronRight,
+  Eye, EyeOff, FileDown, Landmark, Plus, Search, Sparkles, Wallet, X,
   Pencil, Save,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
@@ -24,12 +24,28 @@ type Transaction = {
   source: string;
   isRead: boolean;
 };
+type AssetTransfer = {
+  id: string;
+  type: "DEPOSIT" | "WITHDRAW";
+  amount: number;
+  notes: string | null;
+  createdAt: string;
+};
+type Asset = {
+  id: string;
+  name: string;
+  category: "DEPOSIT" | "INVESTMENT" | "GOLD" | "OTHER";
+  balance: number;
+  transfers: AssetTransfer[];
+};
 type DashboardData = {
   totalIncome: number;
   totalExpense: number;
   walletBalance: number;
   totalSavings: number;
+  totalAssets: number;
   totalWealth: number;
+  assets: Asset[];
   today: string;
   nearestCredit: null | { title: string; personName: string; totalAmount: number; paidAmount: number; dueDate: string };
   prioritySaving: null | { name: string; targetAmount: number; currentAmount: number; targetDate: string };
@@ -51,6 +67,8 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [showBalance, setShowBalance] = useState(true);
+  const [assetCreateOpen, setAssetCreateOpen] = useState(false);
+  const [assetTransfer, setAssetTransfer] = useState<{ asset: Asset; type: AssetTransfer["type"] } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -154,13 +172,48 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
             <div className="glass-panel glass-tint-brand relative m-2 rounded-[1.7rem] bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-600 px-6 py-7 text-center text-white shadow-lg shadow-blue-900/15 sm:px-10 sm:py-9">
               <span className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold"><ArrowUpRight size={15}/> IDR</span>
               <button onClick={() => setShowBalance((value) => !value)} aria-label="Tampilkan atau sembunyikan saldo" className="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button>
-              <p className="mt-9 text-xs font-extrabold uppercase tracking-[.2em] text-blue-100">Total Saldo</p>
+              <p className="mt-9 text-xs font-extrabold uppercase tracking-[.2em] text-blue-100">Total Kekayaan</p>
               <p className="mt-2 text-4xl font-black sm:text-5xl">{showBalance ? formatRupiah(data.totalWealth) : "••••••••"}</p>
             </div>
-            <div className="grid grid-cols-2 divide-x divide-blue-100 px-5 py-5 dark:divide-slate-700">
-              <div className="text-center"><p className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400"><Wallet size={16} className="text-blue-500"/> Dompet</p><p className="mt-1 text-lg font-extrabold">{showBalance ? formatRupiah(data.walletBalance) : "••••"}</p></div>
-              <div className="text-center"><p className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400"><span className="text-blue-500">◈</span> Tabungan</p><p className="mt-1 text-lg font-extrabold">{showBalance ? formatRupiah(data.totalSavings) : "••••"}</p></div>
+            <div className="grid grid-cols-3 divide-x divide-blue-100 px-2 py-5 dark:divide-slate-700 sm:px-5">
+              <div className="min-w-0 px-1 text-center"><p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:gap-2 sm:text-xs sm:tracking-widest"><Wallet size={14} className="shrink-0 text-blue-500"/> Dompet</p><p className="mt-1 truncate text-sm font-extrabold sm:text-lg">{showBalance ? formatRupiah(data.walletBalance) : "••••"}</p></div>
+              <div className="min-w-0 px-1 text-center"><p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:gap-2 sm:text-xs sm:tracking-widest"><span className="text-blue-500">◈</span> Tabungan</p><p className="mt-1 truncate text-sm font-extrabold sm:text-lg">{showBalance ? formatRupiah(data.totalSavings) : "••••"}</p></div>
+              <div className="min-w-0 px-1 text-center"><p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:gap-2 sm:text-xs sm:tracking-widest"><Landmark size={14} className="shrink-0 text-blue-500"/> Aset</p><p className="mt-1 truncate text-sm font-extrabold sm:text-lg">{showBalance ? formatRupiah(data.totalAssets) : "••••"}</p></div>
             </div>
+          </section>
+
+          <section className="mt-5 rounded-3xl border border-blue-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-black"><Landmark size={19} className="text-blue-600"/> Aset</h2>
+                <p className="mt-1 max-w-xl text-xs leading-5 text-slate-500">Pindahkan dana dari dompet ke aset. Ini mengubah pembagian harta, bukan menambah pemasukan atau pengeluaran.</p>
+              </div>
+              <button onClick={() => setAssetCreateOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"><Plus size={16}/> Tambah aset</button>
+            </div>
+            {data.assets.length ? <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+              {data.assets.map((asset) => <article key={asset.id} className="py-4 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-bold">{asset.name}</p>
+                    <p className="text-xs text-slate-500">{assetCategoryLabel(asset.category)}</p>
+                  </div>
+                  <p className="text-base font-black">{showBalance ? formatRupiah(asset.balance) : "••••"}</p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button disabled={data.walletBalance <= 0} onClick={() => setAssetTransfer({ asset, type: "DEPOSIT" })} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-950 dark:text-blue-200"><ArrowRightLeft size={14}/> Pindah dari dompet</button>
+                  <button disabled={asset.balance <= 0} onClick={() => setAssetTransfer({ asset, type: "WITHDRAW" })} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"><ArrowDownLeft size={14}/> Tarik ke dompet</button>
+                </div>
+                {asset.transfers.length > 0 && <ul className="mt-3 space-y-1.5 text-xs text-slate-500">
+                  {asset.transfers.slice(0, 3).map((transfer) => <li key={transfer.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                    <span>{transfer.type === "DEPOSIT" ? "Dari dompet" : "Ke dompet"} · {formatAppDate(transfer.createdAt, { dateStyle: "medium" })}{transfer.notes ? ` · ${transfer.notes}` : ""}</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-200">{showBalance ? formatRupiah(transfer.amount) : "••••"}</span>
+                  </li>)}
+                </ul>}
+              </article>)}
+            </div> : <div className="mt-4 rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
+              <p className="text-sm font-bold">Belum ada aset</p>
+              <p className="mt-1 text-xs text-slate-500">Tambahkan aset, lalu pindahkan dana dari dompet untuk mulai mencatat nilainya.</p>
+            </div>}
           </section>
 
           <section className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -213,8 +266,93 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
       {mode && <RecordingModal mode={mode} onClose={() => setMode(null)} onSaved={() => { setMode(null); void load(); }}/>}
       {activeDetail && <TransactionListModal type={activeDetail} transactions={data?.transactions ?? []} onClose={() => setActiveDetail(null)} onSelect={(item) => { setActiveDetail(null); void openTransaction(item); }}/>}
       {transaction && <TransactionModal item={transaction} onClose={() => setTransaction(null)} onChanged={() => { setTransaction(null); void load(); }}/>}
+      {assetCreateOpen && <AssetCreateModal onClose={() => setAssetCreateOpen(false)} onSaved={() => { setAssetCreateOpen(false); void load(); }}/>}
+      {assetTransfer && <AssetTransferModal asset={assetTransfer.asset} type={assetTransfer.type} walletBalance={data?.walletBalance ?? 0} onClose={() => setAssetTransfer(null)} onSaved={() => { setAssetTransfer(null); void load(); }}/>}
     </main>
   );
+}
+
+function assetCategoryLabel(category: Asset["category"]) {
+  return {
+    DEPOSIT: "Deposito",
+    INVESTMENT: "Investasi",
+    GOLD: "Emas",
+    OTHER: "Lainnya",
+  }[category];
+}
+
+function AssetCreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<Asset["category"]>("OTHER");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/assets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, category }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Aset belum bisa ditambahkan.");
+      onSaved();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Aset belum bisa ditambahkan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <Modal onClose={onClose}><form onSubmit={(event) => void save(event)} className="space-y-4 p-5">
+    <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black">Tambah aset</h2><p className="mt-1 text-sm text-slate-500">Aset dibuat dengan saldo nol. Nilainya bertambah saat dana dipindahkan dari dompet.</p></div><button type="button" onClick={onClose} aria-label="Tutup"><X/></button></div>
+    <label className="block text-sm font-bold">Nama aset<input autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Emas atau deposito" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
+    <label className="block text-sm font-bold">Jenis aset<select value={category} onChange={(event) => setCategory(event.target.value as Asset["category"])} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"><option value="DEPOSIT">Deposito</option><option value="INVESTMENT">Investasi</option><option value="GOLD">Emas</option><option value="OTHER">Lainnya</option></select></label>
+    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    <div className="grid grid-cols-2 gap-3"><button type="button" onClick={onClose} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy || !name.trim()} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy ? "Menyimpan…" : "Tambah aset"}</button></div>
+  </form></Modal>;
+}
+
+function AssetTransferModal({ asset, type, walletBalance, onClose, onSaved }: { asset: Asset; type: AssetTransfer["type"]; walletBalance: number; onClose: () => void; onSaved: () => void }) {
+  const [amount, setAmount] = useState("");
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const isDeposit = type === "DEPOSIT";
+  const maxAmount = isDeposit ? walletBalance : asset.balance;
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/assets/${asset.id}/transfer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, amount: Number(amount), notes }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Transfer belum berhasil.");
+      onSaved();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Transfer belum berhasil.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <Modal onClose={onClose}><form onSubmit={(event) => void save(event)} className="space-y-4 p-5">
+    <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black">{isDeposit ? "Pindah ke aset" : "Tarik ke dompet"}</h2><p className="mt-1 text-sm text-slate-500">{asset.name}</p></div><button type="button" onClick={onClose} aria-label="Tutup"><X/></button></div>
+    <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950 dark:text-blue-200">{isDeposit ? `Saldo dompet tersedia ${formatRupiah(walletBalance)}.` : `Saldo aset tersedia ${formatRupiah(asset.balance)}.`} Total kekayaan tetap sama.</p>
+    <label className="block text-sm font-bold">Nominal<input autoFocus required type="number" min="0.01" max={maxAmount} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-lg font-bold dark:border-slate-700 dark:bg-slate-950"/></label>
+    <div className="-mt-2 flex justify-end"><button type="button" disabled={maxAmount <= 0} onClick={() => setAmount(String(maxAmount))} className="rounded-full bg-blue-100 px-3 py-1.5 text-xs font-black text-blue-700 disabled:opacity-50 dark:bg-blue-950 dark:text-blue-200">Gunakan semua</button></div>
+    <label className="block text-sm font-bold">Catatan (opsional)<input maxLength={200} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Contoh: beli emas" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
+    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    <div className="grid grid-cols-2 gap-3"><button type="button" onClick={onClose} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy || Number(amount) <= 0 || Number(amount) > maxAmount} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy ? "Memproses…" : "Konfirmasi transfer"}</button></div>
+  </form></Modal>;
 }
 
 function QuickSheet({ onClose, onSelect }: { onClose: () => void; onSelect: (value: "manual" | "dyna" | "ocr") => void }) {
@@ -294,15 +432,15 @@ function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onC
       <p className="mt-5 text-3xl font-black">{formatRupiah(item.amount)}</p>
       <p className="mt-2 text-sm text-slate-500">{formatAppDate(item.date, { dateStyle: "medium", timeStyle: "short" })}</p>
       <p className="mt-4 rounded-2xl bg-blue-50 p-4 text-sm dark:bg-slate-800">{item.description || "Tidak ada catatan tambahan."}</p>
-      {!canEdit && <p className="mt-3 text-xs text-slate-500">Catatan yang terhubung ke tabungan atau kredit dikelola dari menu terkait.</p>}
+      {!canEdit && <p className="mt-3 text-xs text-slate-500">{item.source === "ASSET" ? "Transfer aset dikelola dari bagian Aset." : "Catatan yang terhubung ke tabungan atau kredit dikelola dari menu terkait."}</p>}
     </>}
     {error&&<p className="mt-3 text-sm text-red-600">{error}</p>}
-    <div className="mt-5 grid grid-cols-2 gap-3">
+    {item.source === "ASSET" && !editing ? <button onClick={onClose} className="mt-5 w-full rounded-xl border border-blue-100 py-3 font-bold text-blue-700">Tutup</button> : <div className="mt-5 grid grid-cols-2 gap-3">
       <button onClick={editing ? cancelEditing : onClose} className="rounded-xl border border-blue-100 py-3 font-bold text-blue-700">{editing ? "Batal" : "Tutup"}</button>
       {editing
         ? <button disabled={busy || !category.trim() || Number(amount) <= 0 || !date} onClick={() => void save()} className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50"><Save size={16}/>{busy ? "Menyimpan…" : "Simpan perubahan"}</button>
         : <div className={`grid ${canEdit ? "grid-cols-2" : "grid-cols-1"} gap-2`}>{canEdit && <button disabled={busy} onClick={() => setEditing(true)} className="flex items-center justify-center gap-1 rounded-xl bg-blue-50 py-3 text-sm font-bold text-blue-700 disabled:opacity-50"><Pencil size={15}/>Edit</button>}<button disabled={busy} onClick={() => void remove()} className="rounded-xl bg-red-50 py-3 font-bold text-red-600 disabled:opacity-50">Hapus</button></div>}
-    </div>
+    </div>}
   </div></Modal>;
 }
 
