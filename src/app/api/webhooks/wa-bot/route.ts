@@ -5,7 +5,7 @@ import { parseDynaMessage } from "@/lib/dyna";
 import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { getTransactionBudgetWarning } from "@/lib/transaction-budget";
-import { getAppDayRange, parseAppDate } from "@/lib/datetime";
+import { getAppDateKey, getAppDayRange, getAppMonthRange, getAppWeekRange, parseAppDate } from "@/lib/datetime";
 import { formatAssetSummary } from "@/lib/asset-summary";
 import { parseReceiptImage } from "@/lib/receipt-ocr";
 import { recordAccountTransaction, transferAssetWithWallet, transferBetweenAssets } from "@/lib/asset-accounting";
@@ -35,12 +35,19 @@ const RequestSchema = z.object({
     "record_account_transaction",
     "transfer_wallet_asset",
     "transfer_assets",
+    "recap_period",
+    "recent_transactions",
+    "budget_status",
+    "last_bot_transaction",
+    "delete_bot_transaction",
   ]).default("recap_today"),
   senderId: z.string().trim().min(7).max(32),
   messageId: z.string().trim().min(1).max(128).optional(),
   message: z.string().trim().min(2).max(500).optional(),
   transaction: TransactionSchema.optional(),
   overrideBudget: z.boolean().default(false),
+  period: z.enum(["today", "week", "month"]).optional(),
+  transactionId: z.string().trim().min(1).max(64).optional(),
   assetId: z.string().min(1).optional(),
   accountTransaction: AccountTransactionSchema.optional(),
   assetTransfer: z.object({
@@ -72,6 +79,22 @@ function isValidSecret(provided: string | null, expected: string) {
 function normalizePhone(value: string) {
   const digits = value.replace(/\D/g, "");
   return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+}
+
+/** Transaksi yang dicatat lewat WhatsApp hanya bisa dibatalkan dari bot dalam jendela ini. */
+const BOT_UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function serializeTransaction(item: { id: string; type: string; amount: unknown; category: string; description: string; date: Date; source: string; createdAt: Date }) {
+  return {
+    id: item.id,
+    type: item.type,
+    amount: Number(item.amount),
+    category: item.category,
+    description: item.description,
+    date: getAppDateKey(item.date),
+    source: item.source,
+    createdAt: item.createdAt,
+  };
 }
 
 const RECORD_DEDUP_TTL_MS = 5 * 60 * 1000;
@@ -290,6 +313,102 @@ export async function POST(request: NextRequest) {
         action: body.action,
         transaction: { ...transaction, amount: Number(transaction.amount) },
       }, { status: 201 });
+    }
+
+    if (body.action === "recap_period") {
+      const period = body.period || "today";
+      const { start, end } = period === "month" ? getAppMonthRange() : period === "week" ? getAppWeekRange() : getAppDayRange();
+      const items = await prisma.transaction.findMany({
+        where: { userId: user.id, source: { not: "ASSET" }, date: { gte: start, lt: end } },
+        select: { type: true, amount: true, category: true },
+      });
+      let income = 0;
+      let expense = 0;
+      const byCategory = new Map<string, number>();
+      for (const item of items) {
+        const amount = Number(item.amount);
+        if (item.type === "INCOME") income += amount;
+        else {
+          expense += amount;
+          byCategory.set(item.category, (byCategory.get(item.category) || 0) + amount);
+        }
+      }
+      const topCategories = [...byCategory.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([category, amount]) => ({ category, amount }));
+      return NextResponse.json({
+        ok: true,
+        action: body.action,
+        period,
+        startDate: getAppDateKey(start),
+        endDate: getAppDateKey(new Date(end.getTime() - 1)),
+        income,
+        expense,
+        net: income - expense,
+        count: items.length,
+        topCategories,
+      });
+    }
+
+    if (body.action === "recent_transactions") {
+      const items = await prisma.transaction.findMany({
+        where: { userId: user.id, source: { not: "ASSET" } },
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        take: 5,
+      });
+      return NextResponse.json({ ok: true, action: body.action, transactions: items.map(serializeTransaction) });
+    }
+
+    if (body.action === "budget_status") {
+      const { start: dayStart, end: dayEnd } = getAppDayRange();
+      const { start: monthStart, end: monthEnd } = getAppMonthRange();
+      const [today, limits, monthByCategory] = await Promise.all([
+        prisma.transaction.aggregate({
+          where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: dayStart, lt: dayEnd } },
+          _sum: { amount: true },
+        }),
+        prisma.budgetLimit.findMany({ where: { userId: user.id }, orderBy: { category: "asc" } }),
+        prisma.transaction.groupBy({
+          by: ["category"],
+          where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: monthStart, lt: monthEnd } },
+          _sum: { amount: true },
+        }),
+      ]);
+      const spentByCategory = new Map(monthByCategory.map((item) => [item.category, Number(item._sum.amount || 0)]));
+      return NextResponse.json({
+        ok: true,
+        action: body.action,
+        dailyLimit: Number(user.dailyLimit),
+        spentToday: Number(today._sum.amount || 0),
+        categories: limits.map((item) => ({
+          category: item.category,
+          limit: Number(item.monthlyLimit),
+          spent: spentByCategory.get(item.category) || 0,
+        })),
+      });
+    }
+
+    if (body.action === "last_bot_transaction" || body.action === "delete_bot_transaction") {
+      const since = new Date(Date.now() - BOT_UNDO_WINDOW_MS);
+      const where = {
+        userId: user.id,
+        source: "DYNA_AI" as const,
+        createdAt: { gte: since },
+        ...(body.action === "delete_bot_transaction" ? { id: body.transactionId } : {}),
+      };
+      if (body.action === "delete_bot_transaction" && !body.transactionId) {
+        return NextResponse.json({ error: "Transaksi yang akan dihapus belum dipilih." }, { status: 400 });
+      }
+      const target = await prisma.transaction.findFirst({ where, orderBy: { createdAt: "desc" } });
+      if (body.action === "last_bot_transaction") {
+        return NextResponse.json({ ok: true, action: body.action, transaction: target ? serializeTransaction(target) : null });
+      }
+      if (!target) {
+        return NextResponse.json({ error: "Transaksi tidak ditemukan atau sudah lewat 24 jam sejak dicatat." }, { status: 404 });
+      }
+      await prisma.transaction.delete({ where: { id: target.id } });
+      return NextResponse.json({ ok: true, action: body.action, transaction: serializeTransaction(target) });
     }
 
     const { start, end } = getAppDayRange();
