@@ -208,7 +208,7 @@ export default function ChatPage() {
     <div className="glass-panel glass-tint-brand mb-2 grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(5rem,6.5rem)] items-center gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-3 text-white shadow-lg shadow-blue-600/15 sm:mb-4 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,9rem)] sm:p-5">
       <div className="min-w-0"><p className="inline-flex items-center gap-2 text-sm font-extrabold sm:text-base"><Sparkles size={17}/> Ngobrol soal keuangan</p><p className="mt-1 text-xs leading-4 text-blue-100 sm:text-sm">Tanya atau catat uang. Semua transaksi perlu dikonfirmasi.</p><span className="mt-2 hidden rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 sm:inline-flex">Dyna AI · siap mendengarkan</span></div>
       <div className="relative flex h-24 min-w-0 items-end justify-center pt-8 sm:h-60 sm:pt-16">
-        <DynaRobot3D className="h-20 w-20 shrink-0 sm:h-44 sm:w-36" label="Dyna, robot asisten chat keuangan" />
+        <DynaRobot3D className="h-20 w-20 shrink-0 sm:h-44 sm:w-36" variant="compact" label="Dyna, robot asisten chat keuangan" />
         <div role="status" aria-live="polite" className="dyna-speech-bubble absolute right-0 top-0 z-10 rounded-2xl bg-white px-2 py-1.5 text-[9px] font-bold leading-3 text-slate-800 shadow-lg ring-1 ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-700 sm:px-2.5 sm:py-2 sm:text-[10px] sm:leading-4">{getSpeechPreview(dynaSpeech)}</div>
       </div>
     </div>

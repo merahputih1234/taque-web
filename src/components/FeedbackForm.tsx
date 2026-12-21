@@ -37,13 +37,13 @@ export default function FeedbackForm() {
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="glass-panel mx-auto mt-8 max-w-2xl rounded-3xl border border-violet-100 bg-white p-5 shadow-sm sm:p-7">
+    <form onSubmit={(event) => void submit(event)} className="glass-panel mt-6 w-full max-w-2xl rounded-3xl border border-violet-100 bg-white p-5 text-left shadow-sm sm:p-7 dark:bg-slate-900">
       <label className="block text-sm font-bold">
         Jenis masukan
         <select
           value={category}
           onChange={(event) => setCategory(event.target.value === "MASUKAN" ? "MASUKAN" : "SARAN")}
-          className="mt-1.5 w-full rounded-xl border border-violet-100 bg-white p-3 font-normal"
+          className="mt-1.5 w-full rounded-xl border border-violet-100 bg-white p-3 font-normal dark:bg-slate-950"
         >
           <option value="SARAN">Saran</option>
           <option value="MASUKAN">Masukan atau kendala</option>
@@ -59,7 +59,7 @@ export default function FeedbackForm() {
           rows={5}
           required
           placeholder="Ada yang ingin ditambahkan atau diperbaiki?"
-          className="mt-1.5 w-full resize-y rounded-xl border border-violet-100 bg-white p-3 font-normal"
+          className="mt-1.5 w-full resize-y rounded-xl border border-violet-100 bg-white p-3 font-normal dark:bg-slate-950"
         />
         <span className="mt-1 block text-right text-xs font-normal text-slate-500">{message.length}/1500</span>
       </label>
@@ -80,7 +80,7 @@ export default function FeedbackForm() {
       {success && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
       <button
         disabled={busy || message.trim().length < 3}
-        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-900 px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+        className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#26135c] px-6 text-sm font-bold text-white transition hover:bg-[#341c78] disabled:opacity-50 dark:bg-[#f59a2a] dark:text-[#2b1600]"
       >
         <Send size={16} />
         {busy ? "Mengirim..." : "Kirim masukan"}

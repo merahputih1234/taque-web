@@ -27,6 +27,7 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
   const positionRef = useRef<Position | null>(null);
   const [position, setPosition] = useState<Position | null>(null);
   const [isBubbleVisible, setIsBubbleVisible] = useState(false);
+  const [reactSignal, setReactSignal] = useState(0);
   const suppressClickRef = useRef(false);
 
   const getLimits = useCallback(() => {
@@ -181,6 +182,7 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
         onClick={() => {
           if (suppressClickRef.current) return;
           setIsBubbleVisible((visible) => !visible);
+          setReactSignal((value) => value + 1);
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -188,7 +190,7 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
         onPointerCancel={onPointerEnd}
         onKeyDown={onKeyDown}
       >
-        <DynaRobot3D className="h-full w-full" label="" />
+        <DynaRobot3D className="h-full w-full" label="" variant="compact" reactSignal={reactSignal} />
       </button>
     </div>
   );
