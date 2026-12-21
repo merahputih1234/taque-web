@@ -310,7 +310,7 @@ main input[type="range"] {
 /* Kartu: solid, sudut lembut, bayangan tipis seperti mockup TaQue. */
 .glass-panel,
 main :is(section, article, aside, form)[class*="rounded"],
-main :is(div, a)[class*="rounded"][class*="bg-white"] {
+main :is(div, a)[class*="rounded"][class~="bg-white"] {
   border-color: var(--card-border);
   background-color: var(--card);
   box-shadow:
@@ -321,7 +321,7 @@ main :is(div, a)[class*="rounded"][class*="bg-white"] {
 
 .dark .glass-panel,
 .dark main :is(section, article, aside, form)[class*="rounded"],
-.dark main :is(div, a)[class*="rounded"][class*="bg-white"] {
+.dark main :is(div, a)[class*="rounded"][class~="bg-white"] {
   border-color: var(--card-border);
   background-color: var(--card);
   box-shadow:
