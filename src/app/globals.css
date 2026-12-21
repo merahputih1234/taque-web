@@ -224,15 +224,15 @@ main > :nth-child(5) {
   animation-delay: 180ms;
 }
 
-main :is(div, section)[class*="grid"] > article:nth-child(2) {
+main:not([data-ui]) :is(div, section)[class*="grid"] > article:nth-child(2) {
   animation-delay: 55ms;
 }
 
-main :is(div, section)[class*="grid"] > article:nth-child(3) {
+main:not([data-ui]) :is(div, section)[class*="grid"] > article:nth-child(3) {
   animation-delay: 100ms;
 }
 
-main :is(div, section)[class*="grid"] > article:nth-child(4) {
+main:not([data-ui]) :is(div, section)[class*="grid"] > article:nth-child(4) {
   animation-delay: 145ms;
 }
 
@@ -251,14 +251,14 @@ summary {
 }
 
 @media (hover: hover) {
-  button:not(:disabled):hover,
-  a[href]:hover,
-  summary:hover {
+  button:not(:disabled):not([data-ui] *):hover,
+  a[href]:not([data-ui] *):hover,
+  summary:not([data-ui] *):hover {
     transform: translateY(-2px);
   }
 
-  button:not(:disabled):hover > svg,
-  a[href]:hover > svg {
+  button:not(:disabled):not([data-ui] *):hover > svg,
+  a[href]:not([data-ui] *):hover > svg {
     transform: scale(1.07);
   }
 }
@@ -285,12 +285,12 @@ canvas:focus-visible {
   outline-offset: 3px;
 }
 
-main :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+main:not([data-ui]) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
   border-color: var(--card-border);
   border-width: 1.5px;
 }
 
-main :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus {
+main:not([data-ui]) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus {
   border-color: #6a47c4;
   box-shadow: 0 0 0 4px rgba(106, 71, 196, 0.14);
 }
@@ -309,8 +309,8 @@ main input[type="range"] {
 
 /* Kartu: solid, sudut lembut, bayangan tipis seperti mockup TaQue. */
 .glass-panel,
-main :is(section, article, aside, form)[class*="rounded"],
-main :is(div, a)[class*="rounded"][class~="bg-white"] {
+main:not([data-ui]) :is(section, article, aside, form)[class*="rounded"],
+main:not([data-ui]) :is(div, a)[class*="rounded"][class~="bg-white"] {
   border-color: var(--card-border);
   background-color: var(--card);
   box-shadow:
@@ -320,8 +320,8 @@ main :is(div, a)[class*="rounded"][class~="bg-white"] {
 }
 
 .dark .glass-panel,
-.dark main :is(section, article, aside, form)[class*="rounded"],
-.dark main :is(div, a)[class*="rounded"][class~="bg-white"] {
+.dark main:not([data-ui]) :is(section, article, aside, form)[class*="rounded"],
+.dark main:not([data-ui]) :is(div, a)[class*="rounded"][class~="bg-white"] {
   border-color: var(--card-border);
   background-color: var(--card);
   box-shadow:
@@ -352,7 +352,7 @@ main :is(div, a)[class*="rounded"][class~="bg-white"] {
 /* Panel ungu tua bermotif heksagon, seperti hero halaman utama. */
 .glass-tint-brand,
 .glass-panel.glass-tint-brand,
-main :is(section, article, aside, form, div)[class*="rounded"].glass-tint-brand {
+main:not([data-ui]) :is(section, article, aside, form, div)[class*="rounded"].glass-tint-brand {
   border-color: transparent;
   background-color: var(--taque-deep);
   background-image:
@@ -737,60 +737,151 @@ main :is(section, article, aside, form, div)[class*="rounded"].glass-tint-brand 
   background-color: transparent;
 }
 
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-50"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-100"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-50"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-100"] {
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-50"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-100"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-50"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-100"] {
   background-color: #f4f0fd;
 }
 
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-50"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-100"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-teal-50"] {
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-50"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-100"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-teal-50"] {
   background-color: #e5f7f7;
 }
 
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-50"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-100"] {
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-50"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-100"] {
   background-color: #e7f8f0;
 }
 
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-50"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-100"] {
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-50"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-100"] {
   background-color: #fff2df;
 }
 
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-50"],
-main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-100"] {
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-50"],
+main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-100"] {
   background-color: #fff2ef;
 }
 
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-50"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-100"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-50"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-100"] {
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-50"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-blue-100"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-50"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-violet-100"] {
   background-color: rgba(169, 139, 255, 0.14);
 }
 
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-50"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-100"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-teal-50"] {
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-50"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-sky-100"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-teal-50"] {
   background-color: rgba(23, 174, 180, 0.15);
 }
 
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-50"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-100"] {
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-50"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-emerald-100"] {
   background-color: rgba(16, 185, 129, 0.15);
 }
 
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-50"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-100"] {
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-50"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-amber-100"] {
   background-color: rgba(245, 154, 42, 0.16);
 }
 
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-50"],
-.dark main :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-100"] {
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-50"],
+.dark main:not([data-ui]) :is(section, article, aside, form, div, a)[class*="rounded"][class*="bg-red-100"] {
   background-color: rgba(242, 107, 79, 0.16);
+}
+
+/*
+ * Komponen UI bersama (src/components/ui.tsx).
+ * Halaman bertanda <main data-ui> memakai kelas ini secara eksplisit,
+ * bukan aturan global berbasis atribut di atas.
+ */
+.ui-eyebrow {
+  color: #0f777d;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.dark .ui-eyebrow {
+  color: #5fe3e6;
+}
+
+.ui-card {
+  border: 1px solid var(--card-border);
+  border-radius: 1.25rem;
+  background-color: var(--card);
+  box-shadow:
+    0 1px 0 rgba(38, 19, 92, 0.03),
+    0 12px 28px -24px rgba(38, 19, 92, 0.35);
+}
+
+.dark .ui-card {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+.ui-card-danger {
+  border-color: #ffc7bc;
+}
+
+.dark .ui-card-danger {
+  border-color: rgba(242, 107, 79, 0.35);
+}
+
+.ui-card-subtle {
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background-color: #f4f0fd;
+}
+
+.dark .ui-card-subtle {
+  background-color: rgba(169, 139, 255, 0.1);
+}
+
+.ui-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background-color: var(--taque-deep);
+  background-image:
+    var(--hex-pattern),
+    radial-gradient(110% 90% at 100% 0%, rgba(23, 174, 180, 0.4), transparent 60%),
+    linear-gradient(135deg, #26135c 0%, #341c78 60%, #2a1766 100%);
+  color: #fff;
+  box-shadow: 0 24px 48px -30px rgba(20, 11, 48, 0.8);
+}
+
+[data-ui] .ui-field {
+  border-color: var(--card-border);
+  border-width: 1.5px;
+  outline: none;
+}
+
+[data-ui] .ui-field:focus {
+  border-color: #6a47c4;
+  box-shadow: 0 0 0 4px rgba(106, 71, 196, 0.14);
+}
+
+.dark [data-ui] .ui-field:focus {
+  border-color: #a98bff;
+  box-shadow: 0 0 0 4px rgba(169, 139, 255, 0.18);
+}
+
+[data-ui] input[type="checkbox"]:not(.sr-only),
+[data-ui] input[type="radio"] {
+  accent-color: #26135c;
+}
+
+.dark [data-ui] input[type="checkbox"]:not(.sr-only),
+.dark [data-ui] input[type="radio"] {
+  accent-color: #a98bff;
+}
+
+.ui-modal {
+  animation: panel-enter 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 /* Halaman masuk, daftar, dan verifikasi. */

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
+import { Alert, Badge, Field, buttonClass, fieldClass } from "@/components/ui";
 import { ArrowDownLeft, ArrowUpRight, Bot, Camera, Check, LoaderCircle, Send, Sparkles } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { getAppTimeKey, parseAppDateTime } from "@/lib/datetime";
@@ -200,64 +200,76 @@ export default function ChatPage() {
     void parse(text);
   }
 
-  return <main className="chat-page mx-auto flex max-w-4xl flex-col px-4 py-4 sm:px-7 md:py-5">
-    <header className="mb-2 flex shrink-0 items-center justify-between sm:mb-3">
-      <div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-500">Teman keuanganmu</p><h1 className="text-2xl font-black">Chat Dyna</h1></div>
-      <Link href="/dompet" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-200">Dompet</Link>
-    </header>
-    <div className="glass-panel glass-tint-brand mb-2 grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(5rem,6.5rem)] items-center gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-3 text-white shadow-lg shadow-blue-600/15 sm:mb-4 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,9rem)] sm:p-5">
-      <div className="min-w-0"><p className="inline-flex items-center gap-2 text-sm font-extrabold sm:text-base"><Sparkles size={17}/> Ngobrol soal keuangan</p><p className="mt-1 text-xs leading-4 text-blue-100 sm:text-sm">Tanya atau catat uang. Semua transaksi perlu dikonfirmasi.</p><span className="mt-2 hidden rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90 sm:inline-flex">Dyna AI · siap mendengarkan</span></div>
-      <div className="relative flex h-24 min-w-0 items-end justify-center pt-8 sm:h-60 sm:pt-16">
-        <DynaRobot3D className="h-20 w-20 shrink-0 sm:h-44 sm:w-36" variant="compact" label="Dyna, robot asisten chat keuangan" />
-        <div role="status" aria-live="polite" className="dyna-speech-bubble absolute right-0 top-0 z-10 rounded-2xl bg-white px-2 py-1.5 text-[9px] font-bold leading-3 text-slate-800 shadow-lg ring-1 ring-blue-100 dark:bg-slate-950 dark:text-slate-100 dark:ring-slate-700 sm:px-2.5 sm:py-2 sm:text-[10px] sm:leading-4">{getSpeechPreview(dynaSpeech)}</div>
+  const inputLocked = quotaLoading || !!quotaError || quota.remaining === 0 || resetRequested;
+
+  return <main data-ui className="chat-page mx-auto flex w-full max-w-4xl flex-col px-4 pb-4 pt-4 sm:px-6 md:pb-8 md:pt-8 lg:px-8">
+    <header className="mb-3 flex shrink-0 items-end justify-between gap-3 md:mb-5">
+      <div className="min-w-0">
+        <p className="ui-eyebrow">Chat Dyna</p>
+        <h1 className="mt-1 text-xl font-black leading-tight sm:text-3xl">Teman keuanganmu</h1>
       </div>
-    </div>
-    <div className="mb-2 flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:mb-4 sm:flex-wrap">
-      {examples.map((example) => (
-        <button key={example} disabled={busy || resetRequested || quotaLoading || !!quotaError || quota.remaining === 0} onClick={() => void parse(example)} className="shrink-0 rounded-full border border-blue-100 bg-white px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300">“{example}”</button>
-      ))}
-      <button type="button" disabled={busy || resetRequested} onClick={() => setOcrOpen(true)} className="glass-panel glass-tint-teal inline-flex shrink-0 items-center gap-1.5 rounded-full border border-teal-200 bg-sky-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200"><Camera size={15}/>Scan struk</button>
-    </div>
-    <section aria-live="polite" className="min-h-28 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-3xl border border-blue-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:min-h-0 sm:p-4">
-      {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><p className={`glass-chat-bubble max-w-[85%] rounded-2xl px-4 py-3 text-sm ${message.role === "user" ? "glass-chat-user rounded-br-md" : "glass-chat-assistant rounded-bl-md"}`}>{message.text}</p></div>)}
-      {busy && <div className="flex items-center gap-2 text-sm text-blue-600"><LoaderCircle className="animate-spin" size={17}/>Sebentar, aku cek catatanmu…</div>}
-      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {draft && <div className="glass-panel mx-auto max-w-lg rounded-2xl border border-blue-200 bg-white p-4 shadow-sm dark:bg-slate-950">
-        <div className="mb-3 flex items-center gap-2 font-extrabold text-blue-800 dark:text-blue-200"><Bot size={19}/>Konfirmasi transaksi</div>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-xs font-bold text-slate-500">Tipe<select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as Draft["type"] })} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></label>
-          <label className="text-xs font-bold text-slate-500">Nominal<input type="number" min="1" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: Number(event.target.value) })} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-          <label className="text-xs font-bold text-slate-500">Kategori<input value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-          <label className="text-xs font-bold text-slate-500">Tanggal<input type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-          <label className="text-xs font-bold text-slate-500">Jam (WIB)<input type="time" value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-          <label className="col-span-2 text-xs font-bold text-slate-500">Catatan<input value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-3"><span className="text-lg font-black text-blue-700 dark:text-blue-300">{draft.type === "INCOME" ? <ArrowDownLeft className="mr-1 inline"/> : <ArrowUpRight className="mr-1 inline"/>}{formatRupiah(draft.amount)}</span><button disabled={busy || draft.amount <= 0 || !draft.category} onClick={() => void confirm()} className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Check size={17}/>Konfirmasi & Simpan</button></div>
-        {budgetWarning && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><b>Melewati limit budget</b><p className="mt-1">{budgetWarning}</p><button disabled={busy} onClick={() => void confirm(true)} className="mt-2 rounded-lg bg-amber-500 px-3 py-2 font-bold text-white disabled:opacity-50">Tetap catat</button></div>}
-      </div>}
-      {resetRequested && <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-red-50 p-4 text-red-950 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100">
-        <h2 className="font-extrabold">Reset seluruh data keuangan?</h2>
-        <p className="mt-1 text-sm">Ini menghapus transaksi, target tabungan, utang/piutang, anggaran, serta notifikasi keuangan secara permanen. Akun dan profil tetap ada.</p>
-        <label className="mt-3 block text-sm font-bold">Ketik RESET KEUANGAN untuk mengonfirmasi
-          <input value={resetConfirmation} onChange={(event) => setResetConfirmation(event.target.value)} autoComplete="off" className="mt-1 w-full rounded-xl border border-red-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-800 dark:bg-slate-950 dark:text-white"/>
-        </label>
-        <div className="mt-3 flex justify-end gap-2">
-          <button type="button" disabled={busy} onClick={() => { setResetRequested(false); setResetConfirmation(""); }} className="rounded-xl border border-red-200 px-3 py-2 text-sm font-bold disabled:opacity-50">Batal</button>
-          <button type="button" disabled={busy || resetConfirmation !== "RESET KEUANGAN"} onClick={() => void resetFinances()} className="rounded-xl bg-red-700 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "Mereset…" : "Reset keuangan"}</button>
-        </div>
-      </div>}
-      {saved && <p className="flex items-center gap-2 text-sm font-bold text-blue-700"><Check size={16}/> Transaksi masuk ke dompet kamu.</p>}
+      <Badge tone={quota.remaining === 0 ? "warning" : "default"}>{quotaLoading ? "Memuat jatah…" : `Sisa ${quota.remaining}/${quota.limit}`}</Badge>
+    </header>
+
+    <section aria-label="Dyna" className="ui-hero mb-3 grid shrink-0 grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-3 p-4 sm:mb-4 sm:grid-cols-[minmax(0,1fr)_8.5rem] sm:p-6">
+      <div className="min-w-0">
+        <p className="inline-flex items-center gap-2 text-sm font-extrabold sm:text-base"><Sparkles size={16} className="text-amber-400"/>Tanya atau catat uang</p>
+        <p className="mt-1 text-xs leading-5 text-white/75 sm:text-sm">Tulis dengan bahasa santai. Setiap transaksi perlu kamu konfirmasi dulu sebelum disimpan.</p>
+        <p role="status" aria-live="polite" className="mt-3 hidden max-w-md rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold sm:block">“{getSpeechPreview(dynaSpeech)}”</p>
+      </div>
+      <DynaRobot3D className="h-24 w-full sm:h-40" variant="compact" label="Dyna, robot asisten chat keuangan"/>
     </section>
-    <div className="mb-1 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-1 px-2 text-[10px] text-slate-500 sm:mt-3 sm:text-xs">
-      <span className="hidden sm:inline">Dyna membantu transaksi, keuangan, dan pertanyaan umum yang aman.</span>
-      <span>{quotaLoading ? "Memuat jatah chat…" : `Sisa ${quota.remaining}/${quota.limit} chat hari ini · reset 00.00 WIB`}</span>
+
+    <div className="mb-3 flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:mb-4 sm:flex-wrap">
+      {examples.map((example) => (
+        <button key={example} type="button" disabled={busy || inputLocked} onClick={() => void parse(example)} className={buttonClass("secondary", "sm", "shrink-0 rounded-full")}>“{example}”</button>
+      ))}
+      <button type="button" disabled={busy || resetRequested} onClick={() => setOcrOpen(true)} className={buttonClass("soft", "sm", "shrink-0 rounded-full")}><Camera size={14}/>Scan struk</button>
     </div>
-    {quotaError && <p role="alert" className="mb-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{quotaError}</p>}
-    <form onSubmit={submit} className="mt-1 flex shrink-0 items-center gap-2 rounded-full border border-blue-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white"><Bot size={20}/></span>
-      <input value={text} onChange={(event) => setText(event.target.value)} disabled={quotaLoading || !!quotaError || quota.remaining === 0 || resetRequested} placeholder={quota.remaining === 0 ? "Jatah chat hari ini habis" : "Tanya atau catat uang…"} className="min-w-0 flex-1 bg-transparent px-2 outline-none" maxLength={500}/>
-      <button disabled={busy || quotaLoading || !!quotaError || quota.remaining === 0 || resetRequested || text.trim().length < 2} aria-label="Kirim" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white disabled:bg-slate-300"><Send size={17}/></button>
+
+    <section aria-live="polite" aria-label="Percakapan" className="ui-card min-h-28 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:min-h-[22rem] sm:p-5">
+      {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><p className={`glass-chat-bubble max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-6 ${message.role === "user" ? "glass-chat-user rounded-br-md" : "glass-chat-assistant rounded-bl-md"}`}>{message.text}</p></div>)}
+      {busy && <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400"><LoaderCircle className="animate-spin" size={16}/>Sebentar, aku cek catatanmu…</div>}
+      {error && <Alert tone="error">{error}</Alert>}
+      {draft && <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5">
+        <div className="mb-4 flex items-center gap-2 text-sm font-extrabold"><Bot size={18} className="text-blue-700 dark:text-blue-300"/>Konfirmasi transaksi</div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Tipe"><select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as Draft["type"] })} className={fieldClass}><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></Field>
+          <Field label="Nominal"><input type="number" min="1" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: Number(event.target.value) })} className={fieldClass}/></Field>
+          <Field label="Kategori" className="col-span-2 sm:col-span-1"><input value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} className={fieldClass}/></Field>
+          <Field label="Tanggal"><input type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} className={fieldClass}/></Field>
+          <Field label="Jam (WIB)"><input type="time" value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} className={fieldClass}/></Field>
+          <Field label="Catatan" className="col-span-2"><input value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} className={fieldClass}/></Field>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
+          <span className={`inline-flex items-center gap-1 text-lg font-black tabular-nums ${draft.type === "INCOME" ? "text-teal-700 dark:text-teal-300" : ""}`}>{draft.type === "INCOME" ? <ArrowDownLeft size={18}/> : <ArrowUpRight size={18}/>}{formatRupiah(draft.amount)}</span>
+          <button type="button" disabled={busy || draft.amount <= 0 || !draft.category} onClick={() => void confirm()} className={buttonClass("primary")}><Check size={17}/>Konfirmasi & simpan</button>
+        </div>
+        {budgetWarning && <Alert tone="warning" title="Melewati limit budget" className="mt-3">
+          <p>{budgetWarning}</p>
+          <button type="button" disabled={busy} onClick={() => void confirm(true)} className={buttonClass("accent", "sm", "mt-2")}>Tetap catat</button>
+        </Alert>}
+      </div>}
+      {resetRequested && <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-red-50 p-4 text-red-950 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100">
+        <h2 className="font-extrabold">Reset seluruh data keuangan?</h2>
+        <p className="mt-1 text-sm leading-6">Ini menghapus transaksi, target tabungan, utang/piutang, anggaran, serta notifikasi keuangan secara permanen. Akun dan profil tetap ada.</p>
+        <Field label="Ketik RESET KEUANGAN untuk mengonfirmasi" className="mt-3">
+          <input value={resetConfirmation} onChange={(event) => setResetConfirmation(event.target.value)} autoComplete="off" className={fieldClass}/>
+        </Field>
+        <div className="mt-3 flex justify-end gap-2">
+          <button type="button" disabled={busy} onClick={() => { setResetRequested(false); setResetConfirmation(""); }} className={buttonClass("secondary", "sm")}>Batal</button>
+          <button type="button" disabled={busy || resetConfirmation !== "RESET KEUANGAN"} onClick={() => void resetFinances()} className={buttonClass("danger", "sm")}>{busy ? "Mereset…" : "Reset keuangan"}</button>
+        </div>
+      </div>}
+      {saved && <p className="flex items-center gap-2 text-sm font-bold text-teal-700 dark:text-teal-300"><Check size={16}/>Transaksi masuk ke dompet kamu.</p>}
+    </section>
+
+    {quotaError && <Alert tone="warning" className="mt-3 shrink-0">{quotaError}</Alert>}
+    <form onSubmit={submit} className="ui-card mt-3 flex shrink-0 items-center gap-2 !rounded-2xl p-2">
+      <input value={text} onChange={(event) => setText(event.target.value)} disabled={inputLocked} aria-label="Pesan untuk Dyna" placeholder={quota.remaining === 0 ? "Jatah chat hari ini habis" : "Tanya atau catat uang…"} className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none" maxLength={500}/>
+      <button disabled={busy || inputLocked || text.trim().length < 2} aria-label="Kirim" className={buttonClass("primary", "icon")}><Send size={17}/></button>
     </form>
+    <p className="mt-2 shrink-0 px-1 text-center text-[11px] text-slate-500 dark:text-slate-400">Jatah chat direset setiap 00.00 WIB.</p>
     {ocrOpen && <RecordingModal mode="ocr" onClose={() => setOcrOpen(false)} onSaved={() => { setOcrOpen(false); setMessages((current) => [...current, { role: "assistant", text: "Transaksi dari struk sudah dicatat. Saldo rekening atau dompet ikut diperbarui." }]); setDynaSpeech("Transaksi dari struk sudah dicatat. Saldo rekening atau dompet ikut diperbarui."); }} />}
   </main>;
 }

@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, Plus, PiggyBank, ArrowDownToLine, ArrowUpFromLine, History } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, History, PiggyBank, Plus, Target } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { formatAppDate, getAppDateKey, getCalendarDayDifference } from "@/lib/datetime";
+import {
+  Alert, Badge, Card, EmptyState, Field, Modal, Page, PageHeader, Progress, Segmented, Switch, buttonClass, fieldClass,
+} from "@/components/ui";
 
 type Goal = {
   id: string; name: string; category: string; targetAmount: number; currentAmount: number; targetDate: string; priority: string;
@@ -12,6 +15,7 @@ type Goal = {
 };
 type SavingsResponse = { today: string; walletBalance: number; goals: Goal[] };
 const categories = ["Liburan", "Pendidikan", "Rumah", "Kendaraan", "Elektronik", "Dana Darurat", "Hobi", "Lainnya"];
+const priorityLabel: Record<string, string> = { HIGH: "Prioritas utama", MEDIUM: "Sedang", LOW: "Rendah" };
 
 export default function TabunganPage() {
   const [data, setData] = useState<SavingsResponse>({ today: "", walletBalance: 0, goals: [] });
@@ -20,7 +24,7 @@ export default function TabunganPage() {
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showLogs, setShowLogs] = useState(false);
+  const [view, setView] = useState<"goals" | "logs">("goals");
   const [goalName, setGoalName] = useState("");
   const [goalCategory, setGoalCategory] = useState("Dana Darurat");
   const load = useCallback(async () => {
@@ -37,6 +41,8 @@ export default function TabunganPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
   const total = useMemo(() => data.goals.reduce((sum, goal) => sum + goal.currentAmount, 0), [data.goals]);
+  const targetTotal = useMemo(() => data.goals.reduce((sum, goal) => sum + goal.targetAmount, 0), [data.goals]);
+  const overallPercent = targetTotal > 0 ? Math.min(100, total / targetTotal * 100) : 0;
   const allLogs = data.goals.flatMap((goal) => goal.logs.map((log) => ({ ...log, goalName: goal.name }))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   async function createGoal(event: React.FormEvent<HTMLFormElement>) {
@@ -61,6 +67,7 @@ export default function TabunganPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Target tabungan belum dibuat. Coba lagi.");
       setCreateOpen(false);
+      setGoalName("");
       await load();
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : "Target tabungan belum dibuat. Coba lagi.");
@@ -96,26 +103,180 @@ export default function TabunganPage() {
     const days = Math.max(1, getCalendarDayDifference(data.today, goal.targetDate));
     return Math.max(0, Math.ceil((goal.targetAmount - goal.currentAmount) / days));
   };
+  const transferMax = transfer ? (transfer.type === "DEPOSIT" ? data.walletBalance : transfer.goal.currentAmount) : 0;
 
-  return <main className="mx-auto min-h-screen max-w-5xl px-4 py-5 pb-24 sm:px-7 md:px-10 md:pb-10">
-    <header className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-500">Rencana masa depan</p><h1 className="text-2xl font-black sm:text-3xl">Tabungan</h1></div><button onClick={() => setCreateOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20" aria-label="Tambah target"><Plus/></button></header>
-    {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    <section className="rounded-[2rem] border border-blue-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-      <div className="flex flex-col items-center py-4 text-center">
-        <div className="grid h-44 w-44 place-items-center rounded-full p-3 sm:h-56 sm:w-56" style={{ background: `conic-gradient(#522779 ${data.goals.length ? Math.min(100, total / data.goals.reduce((sum, goal) => sum + goal.targetAmount, 0) * 100) : 0}%, #e8e4ed 0)` }}>
-          <div className="grid h-full w-full place-items-center rounded-full bg-white dark:bg-slate-900"><div><p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">Total tabungan</p><p className="mt-1 text-3xl font-black text-blue-600">{formatRupiah(total)}</p><p className="mt-1 text-xs font-bold text-blue-400">{data.goals.length} target aktif</p></div></div>
+  return (
+    <Page>
+      <PageHeader
+        eyebrow="Target tabungan"
+        title="Tabungan"
+        description="Sisihkan uang bertahap untuk tujuan yang penting buatmu."
+        actions={<button type="button" onClick={() => setCreateOpen(true)} className={buttonClass("primary")}><Plus size={18}/>Target baru</button>}
+      />
+      {error && <Alert tone="error" className="mb-5">{error}</Alert>}
+
+      <section aria-label="Ringkasan tabungan" className="ui-hero grid grid-cols-1 items-center gap-6 p-5 sm:grid-cols-[auto_1fr] sm:p-7">
+        <div className="mx-auto grid size-36 place-items-center rounded-full p-2.5 sm:size-40" style={{ background: `conic-gradient(#f59a2a ${overallPercent}%, rgba(255,255,255,.14) 0)` }}>
+          <div className="grid size-full place-items-center rounded-full bg-[#26135c] text-center">
+            <div>
+              <p className="text-3xl font-black tabular-nums">{Math.round(overallPercent)}%</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">tercapai</p>
+            </div>
+          </div>
         </div>
-        <div className="mt-5 grid w-full grid-cols-2 gap-3 sm:max-w-md"><div className="glass-panel glass-tint-violet rounded-2xl bg-blue-50 p-3 text-left dark:bg-blue-950"><p className="text-xs font-bold uppercase text-blue-600">Saldo dompet</p><p className="mt-1 font-black">{formatRupiah(data.walletBalance)}</p></div><div className="glass-panel glass-tint-teal rounded-2xl bg-sky-50 p-3 text-left dark:bg-sky-950"><p className="text-xs font-bold uppercase text-sky-700">Disimpan</p><p className="mt-1 font-black">{formatRupiah(total)}</p></div></div>
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[.16em] text-white/70">Total tabungan</p>
+          <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">{formatRupiah(total)}</p>
+          <p className="mt-1 text-sm text-white/75">dari total target {formatRupiah(targetTotal)}</p>
+          <dl className="mt-5 grid grid-cols-2 gap-2 sm:max-w-md sm:gap-3">
+            <div className="rounded-xl bg-white/10 px-3 py-2.5">
+              <dt className="text-[11px] font-bold uppercase tracking-wide text-white/70">Saldo dompet</dt>
+              <dd className="mt-1 truncate font-black tabular-nums">{formatRupiah(data.walletBalance)}</dd>
+            </div>
+            <div className="rounded-xl bg-white/10 px-3 py-2.5">
+              <dt className="text-[11px] font-bold uppercase tracking-wide text-white/70">Target aktif</dt>
+              <dd className="mt-1 font-black tabular-nums">{data.goals.length}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <div className="mb-4 mt-7 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-black">{view === "goals" ? "Target saya" : "Riwayat mutasi"}</h2>
+        <Segmented
+          label="Tampilan tabungan"
+          value={view}
+          onChange={setView}
+          className="w-full sm:w-auto"
+          options={[
+            { value: "goals", label: <><Target size={15}/>Target</>, count: data.goals.length },
+            { value: "logs", label: <><History size={15}/>Mutasi</>, count: allLogs.length },
+          ]}
+        />
       </div>
-    </section>
-    <div className="mt-5 flex items-center justify-between gap-2"><div className="flex gap-2"><button disabled={!data.goals.length} onClick={() => data.goals[0] && openTransfer(data.goals[0], "DEPOSIT")} className="flex items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-sm font-black text-white disabled:opacity-40"><ArrowUpFromLine size={17}/>Tabung</button><button disabled={!data.goals.length} onClick={() => data.goals[0] && openTransfer(data.goals[0], "WITHDRAW")} className="flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-3 text-sm font-black text-blue-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900"><ArrowDownToLine size={17}/>Tarik</button></div><button type="button" aria-label={showLogs ? "Tampilkan target tabungan" : "Tampilkan riwayat mutasi"} onClick={() => setShowLogs((value) => !value)} className="flex items-center gap-2 rounded-xl border border-blue-100 bg-white p-3 text-blue-700 dark:border-slate-700 dark:bg-slate-900"><History size={19}/><span className="hidden text-sm font-bold sm:inline">{showLogs ? "Target" : "Mutasi"}</span></button></div>
-    <section className="mt-6">
-      <div className="mb-3 flex items-end justify-between"><div><h2 className="text-xl font-black">{showLogs ? "Riwayat Mutasi" : "Target Saya"}</h2><p className="text-sm text-slate-500">{showLogs ? "Semua setoran dan penarikan." : "Sisihkan bertahap untuk hal yang penting."}</p></div>{!showLogs&&<button onClick={() => setCreateOpen(true)} className="text-sm font-extrabold text-blue-600">+ Target baru</button>}</div>
-      {showLogs ? <div className="overflow-hidden rounded-2xl border border-blue-50 bg-white dark:border-slate-800 dark:bg-slate-900">{allLogs.length ? allLogs.map((log) => <div key={log.id} className="flex items-center gap-3 border-b p-4 last:border-0 dark:border-slate-800"><span className="grid h-10 w-10 place-items-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950">{log.type === "DEPOSIT" ? <ArrowUpFromLine size={18}/> : <ArrowDownToLine size={18}/>}</span><span className="flex-1"><b className="block">{log.type === "DEPOSIT" ? "Setor" : "Tarik"} · {log.goalName}</b><small className="text-slate-400">{formatAppDate(log.createdAt, { dateStyle: "medium", timeStyle: "short" })}</small></span><b className="text-blue-700">{formatRupiah(log.amount)}</b></div>) : <p className="p-8 text-center text-slate-500">Belum ada mutasi tabungan.</p>}</div> :
-      data.goals.length ? <div className="grid gap-3 md:grid-cols-2">{data.goals.map((goal) => {const percent=Math.min(100,goal.currentAmount/goal.targetAmount*100);return <article key={goal.id} className="rounded-3xl border border-blue-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div className="flex items-start justify-between gap-2"><div><span className="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-blue-700 dark:bg-blue-950 dark:text-blue-200">{goal.category}</span><h3 className="mt-2 text-lg font-black">{goal.name}</h3><p className="flex items-center gap-1 text-xs text-slate-400"><CalendarDays size={13}/>Target {formatAppDate(goal.targetDate, { dateStyle: "medium" })}</p></div><span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-black text-blue-700 dark:bg-blue-950 dark:text-blue-200">{Math.round(percent)}%</span></div><div className="mt-4 h-2.5 rounded-full bg-blue-50 dark:bg-slate-800"><div className="h-full rounded-full bg-blue-600" style={{width:`${percent}%`}}/></div><div className="mt-2 flex justify-between text-xs font-bold text-slate-500"><span>{formatRupiah(goal.currentAmount)}</span><span>{formatRupiah(goal.targetAmount)}</span></div><p className="mt-3 text-xs text-slate-500">Rekomendasi menabung: <b className="text-blue-700">{formatRupiah(recommendedPerDay(goal))}/hari</b>{goal.autoAllocateEnabled&&<span className="ml-2 text-blue-500">· Sisihkan {formatRupiah(goal.autoAllocateAmount)} tiap pemasukan</span>}</p><div className="mt-4 flex gap-2"><button onClick={()=>openTransfer(goal,"DEPOSIT")} className="flex-1 rounded-xl bg-blue-600 py-2.5 text-sm font-extrabold text-white">Setor</button><button onClick={()=>openTransfer(goal,"WITHDRAW")} className="flex-1 rounded-xl bg-blue-50 py-2.5 text-sm font-extrabold text-blue-700 dark:bg-slate-800 dark:text-blue-200">Tarik</button></div></article>})}</div> :
-      <div className="rounded-3xl border border-dashed border-blue-200 bg-white px-5 py-14 text-center dark:bg-slate-900"><PiggyBank className="mx-auto text-blue-500" size={40}/><h3 className="mt-3 text-lg font-black">Belum punya target tabungan</h3><p className="mt-1 text-sm text-slate-500">Mulai dari satu tujuan, lalu sisihkan sedikit demi sedikit.</p><button onClick={()=>setCreateOpen(true)} className="mt-4 rounded-full bg-blue-600 px-5 py-3 font-bold text-white">Buat target tabungan</button></div>}
-    </section>
-    {createOpen && <div className="fixed inset-0 z-50 grid items-end bg-slate-950/50 p-0 sm:place-items-center sm:p-4"><form onSubmit={createGoal} className="max-h-[92dvh] w-full max-w-xl space-y-3 overflow-y-auto rounded-t-[2rem] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:bg-slate-900 sm:rounded-[2rem] sm:p-5"><div className="flex items-center justify-between"><div><h2 className="text-xl font-black">Buat Target Tabungan</h2><p className="text-sm text-slate-500">Pilih template atau mulai dari tujuan sendiri.</p></div><button type="button" onClick={()=>setCreateOpen(false)} aria-label="Tutup">×</button></div><div className="flex flex-wrap gap-2" role="group" aria-label="Template target tabungan">{[["Dana Darurat","Dana Darurat"],["Liburan","Liburan"],["Gadget","Elektronik"]].map(([name,category])=><button key={name} type="button" onClick={()=>{setGoalName(name);setGoalCategory(category);}} className="rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-200">{name}</button>)}</div><label className="block text-xs font-extrabold uppercase tracking-widest text-slate-400">Nama target<input name="name" required maxLength={70} value={goalName} onChange={(event)=>setGoalName(event.target.value)} placeholder="Contoh: Liburan Bali, laptop baru..." className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-sm normal-case dark:border-slate-700 dark:bg-slate-950"/></label><label className="block text-xs font-extrabold uppercase tracking-widest text-slate-400">Target dana (Rp)<input name="targetAmount" type="number" min="1" required placeholder="0" className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-sm normal-case dark:border-slate-700 dark:bg-slate-950"/></label><label className="block text-xs font-extrabold uppercase tracking-widest text-slate-400">Kategori<select name="category" value={goalCategory} onChange={(event)=>setGoalCategory(event.target.value)} className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-sm normal-case dark:border-slate-700 dark:bg-slate-950">{categories.map((category)=> <option key={category}>{category}</option>)}</select></label><label className="block text-xs font-extrabold uppercase tracking-widest text-slate-400">Target tanggal<input name="targetDate" type="date" required min={getAppDateKey(new Date(data.today))} className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-sm normal-case dark:border-slate-700 dark:bg-slate-950"/></label><label className="block text-xs font-extrabold uppercase tracking-widest text-slate-400">Prioritas<select name="priority" className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-sm normal-case dark:border-slate-700 dark:bg-slate-950"><option value="MEDIUM">Sedang</option><option value="HIGH">Prioritas utama</option><option value="LOW">Rendah</option></select></label><label className="flex items-center justify-between rounded-xl bg-blue-50 p-3 text-sm font-bold dark:bg-slate-800"><span>Sisihkan otomatis tiap ada pemasukan</span><input name="autoAllocateEnabled" type="checkbox" className="h-5 w-5 accent-blue-600"/></label><label className="block text-xs font-bold text-slate-500">Nominal per pemasukan (Rp)<input name="autoAllocateAmount" type="number" min="0" placeholder="0" className="mt-1 w-full rounded-xl border p-3 dark:bg-slate-950"/></label><p className="text-xs leading-5 text-slate-500">Alokasi dibatasi oleh nominal pemasukan dan sisa target, lalu dicatat sebagai pengeluaran tabungan agar saldo dompet tetap akurat.</p><div className="grid grid-cols-2 gap-3 pt-2"><button type="button" onClick={()=>setCreateOpen(false)} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy?"Menyimpan…":"Mulai Menabung"}</button></div></form></div>}
-    {transfer && <div className="fixed inset-0 z-50 grid items-end bg-slate-950/50 p-0 sm:place-items-center sm:p-4"><form onSubmit={submitTransfer} className="w-full max-w-md space-y-4 rounded-t-[2rem] bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] dark:bg-slate-900 sm:rounded-[2rem]"><div className="flex items-start justify-between"><div><h2 className="text-xl font-black">{transfer.type==="DEPOSIT"?"Setor Tabungan":"Tarik Tabungan"}</h2><p className="text-sm text-slate-500">{transfer.goal.name}</p></div><button type="button" onClick={()=>setTransfer(null)} aria-label="Tutup">×</button></div><label className="block text-sm font-bold">Nominal<input autoFocus type="number" min="1" max={transfer.type==="DEPOSIT"?data.walletBalance:transfer.goal.currentAmount} required value={amount} onChange={(event)=>setAmount(event.target.value)} className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-lg font-bold dark:border-slate-700 dark:bg-slate-950"/></label><div className="flex items-center justify-between text-xs text-slate-500"><span>{transfer.type==="DEPOSIT"?"Saldo dompet":"Isi celengan"} maksimum</span><button type="button" onClick={()=>setAmount(String(transfer.type==="DEPOSIT"?data.walletBalance:transfer.goal.currentAmount))} className="rounded-full bg-blue-100 px-3 py-1.5 font-black text-blue-700 dark:bg-blue-950 dark:text-blue-200">MAX</button></div><p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950 dark:text-blue-200">{transfer.type==="DEPOSIT"?`Saldo dompet tersedia ${formatRupiah(data.walletBalance)}.`:`Saldo tabungan tersedia ${formatRupiah(transfer.goal.currentAmount)}.`}</p><div className="grid grid-cols-2 gap-3"><button type="button" onClick={()=>setTransfer(null)} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy||Number(amount)<=0} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy?"Memproses…":"Konfirmasi"}</button></div></form></div>}
-  </main>;
+
+      {view === "logs" ? (
+        <Card padded={false} className="overflow-hidden">
+          {allLogs.length ? (
+            <ul className="divide-y divide-slate-100 dark:divide-white/5">
+              {allLogs.map((log) => (
+                <li key={log.id} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${log.type === "DEPOSIT" ? "bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300" : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>
+                    {log.type === "DEPOSIT" ? <ArrowUpFromLine size={17}/> : <ArrowDownToLine size={17}/>}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold">{log.type === "DEPOSIT" ? "Setor" : "Tarik"} · {log.goalName}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">{formatAppDate(log.createdAt, { dateStyle: "medium", timeStyle: "short" })}</span>
+                  </span>
+                  <span className={`text-sm font-extrabold tabular-nums ${log.type === "DEPOSIT" ? "text-teal-700 dark:text-teal-300" : ""}`}>{log.type === "DEPOSIT" ? "+" : "−"}{formatRupiah(log.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <div className="p-5"><EmptyState icon={History} title="Belum ada mutasi" description="Setoran dan penarikan tabungan akan tercatat di sini."/></div>}
+        </Card>
+      ) : data.goals.length ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {data.goals.map((goal) => {
+            const percent = goal.targetAmount > 0 ? Math.min(100, goal.currentAmount / goal.targetAmount * 100) : 0;
+            return (
+              <Card as="article" key={goal.id} className="flex flex-col">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge>{goal.category}</Badge>
+                      {goal.priority === "HIGH" && <Badge tone="warning">{priorityLabel.HIGH}</Badge>}
+                    </div>
+                    <h3 className="mt-2 truncate text-lg font-black">{goal.name}</h3>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"><CalendarDays size={13}/>Target {formatAppDate(goal.targetDate, { dateStyle: "medium" })}</p>
+                  </div>
+                  <span className="text-xl font-black tabular-nums text-blue-800 dark:text-blue-200">{Math.round(percent)}%</span>
+                </div>
+                <div className="mt-4"><Progress value={percent} tone={percent >= 100 ? "income" : "brand"} label={`Progres ${goal.name}`}/></div>
+                <div className="mt-2 flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="tabular-nums">{formatRupiah(goal.currentAmount)}</span>
+                  <span className="tabular-nums">{formatRupiah(goal.targetAmount)}</span>
+                </div>
+                <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                  Saran: <b className="text-slate-900 dark:text-white">{formatRupiah(recommendedPerDay(goal))}/hari</b>
+                  {goal.autoAllocateEnabled && <> · otomatis {formatRupiah(goal.autoAllocateAmount)} tiap pemasukan</>}
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-2 pt-0 sm:mt-auto sm:pt-4">
+                  <button type="button" onClick={() => openTransfer(goal, "DEPOSIT")} className={buttonClass("primary")}><ArrowUpFromLine size={16}/>Setor</button>
+                  <button type="button" disabled={goal.currentAmount <= 0} onClick={() => openTransfer(goal, "WITHDRAW")} className={buttonClass("secondary")}><ArrowDownToLine size={16}/>Tarik</button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          icon={PiggyBank}
+          title="Belum punya target tabungan"
+          description="Mulai dari satu tujuan, lalu sisihkan sedikit demi sedikit."
+          action={<button type="button" onClick={() => setCreateOpen(true)} className={buttonClass("primary")}><Plus size={17}/>Buat target tabungan</button>}
+          className="bg-white/60 dark:bg-transparent"
+        />
+      )}
+
+      {createOpen && (
+        <Modal
+          title="Target tabungan baru"
+          description="Pilih template atau tulis tujuanmu sendiri."
+          onClose={() => setCreateOpen(false)}
+          footer={<>
+            <button type="button" onClick={() => setCreateOpen(false)} className={buttonClass("secondary")}>Batal</button>
+            <button type="submit" form="goal-create-form" disabled={busy} className={buttonClass("primary")}>{busy ? "Menyimpan…" : "Mulai menabung"}</button>
+          </>}
+        >
+          <form id="goal-create-form" onSubmit={createGoal} className="space-y-4">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Template target tabungan">
+              {[["Dana Darurat", "Dana Darurat"], ["Liburan", "Liburan"], ["Gadget", "Elektronik"]].map(([name, category]) => (
+                <button key={name} type="button" onClick={() => { setGoalName(name); setGoalCategory(category); }} className={buttonClass("soft", "sm")}>{name}</button>
+              ))}
+            </div>
+            <Field label="Nama target">
+              <input name="name" required maxLength={70} value={goalName} onChange={(event) => setGoalName(event.target.value)} placeholder="Contoh: Liburan Bali, laptop baru..." className={fieldClass}/>
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Target dana (Rp)">
+                <input name="targetAmount" type="number" min="1" required placeholder="0" className={fieldClass}/>
+              </Field>
+              <Field label="Target tanggal">
+                <input name="targetDate" type="date" required min={data.today ? getAppDateKey(new Date(data.today)) : undefined} className={fieldClass}/>
+              </Field>
+              <Field label="Kategori">
+                <select name="category" value={goalCategory} onChange={(event) => setGoalCategory(event.target.value)} className={fieldClass}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
+              </Field>
+              <Field label="Prioritas">
+                <select name="priority" defaultValue="MEDIUM" className={fieldClass}><option value="MEDIUM">Sedang</option><option value="HIGH">Prioritas utama</option><option value="LOW">Rendah</option></select>
+              </Field>
+            </div>
+            <Switch name="autoAllocateEnabled" label="Sisihkan otomatis tiap ada pemasukan" description="Dicatat sebagai pengeluaran tabungan agar saldo dompet tetap akurat."/>
+            <Field label="Nominal per pemasukan (Rp)" hint="Dibatasi oleh nominal pemasukan dan sisa target.">
+              <input name="autoAllocateAmount" type="number" min="0" placeholder="0" className={fieldClass}/>
+            </Field>
+          </form>
+        </Modal>
+      )}
+
+      {transfer && (
+        <Modal
+          title={transfer.type === "DEPOSIT" ? "Setor tabungan" : "Tarik tabungan"}
+          description={transfer.goal.name}
+          onClose={() => setTransfer(null)}
+          footer={<>
+            <button type="button" onClick={() => setTransfer(null)} className={buttonClass("secondary")}>Batal</button>
+            <button type="submit" form="goal-transfer-form" disabled={busy || Number(amount) <= 0} className={buttonClass("primary")}>{busy ? "Memproses…" : "Konfirmasi"}</button>
+          </>}
+        >
+          <form id="goal-transfer-form" onSubmit={submitTransfer} className="space-y-4">
+            <Alert tone="info">{transfer.type === "DEPOSIT" ? `Saldo dompet tersedia ${formatRupiah(data.walletBalance)}.` : `Saldo tabungan tersedia ${formatRupiah(transfer.goal.currentAmount)}.`}</Alert>
+            <Field label={<span className="flex items-center justify-between">Nominal<button type="button" onClick={() => setAmount(String(transferMax))} className="text-xs font-bold text-blue-800 hover:underline dark:text-blue-200">Gunakan semua</button></span>}>
+              <input autoFocus type="number" min="1" max={transferMax} required value={amount} onChange={(event) => setAmount(event.target.value)} className={`${fieldClass} text-lg font-bold`}/>
+            </Field>
+          </form>
+        </Modal>
+      )}
+    </Page>
+  );
 }

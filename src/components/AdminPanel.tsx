@@ -2,8 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Activity, ArrowRight, Database, MemoryStick, MessageSquareText, ReceiptText, Settings2, ShieldAlert, Users } from "lucide-react";
+import {
+  Activity, ArrowRight, ChevronUp, Database, Megaphone, MemoryStick, MessageSquareText, Pencil, ReceiptText,
+  RefreshCw, Save, Search, Send, Settings2, ShieldAlert, Users,
+} from "lucide-react";
 import { formatAppDate } from "@/lib/datetime";
+import {
+  Alert, Badge, Card, CardHeader, EmptyState, Field, Page, PageHeader, Segmented, Skeleton, StatTile, Switch,
+  buttonClass, fieldClass,
+} from "@/components/ui";
 
 type Overview = {
   accountCount: number;
@@ -51,6 +58,22 @@ type SiteFeedback = {
   createdAt: string;
 };
 
+type AdminTab = "overview" | "users" | "whatsapp" | "content" | "feedback";
+const ADMIN_TABS: ReadonlyArray<{ value: AdminTab; label: string }> = [
+  { value: "overview", label: "Ringkasan" },
+  { value: "users", label: "Akun" },
+  { value: "whatsapp", label: "Pengumuman WA" },
+  { value: "content", label: "Konten situs" },
+  { value: "feedback", label: "Masukan" },
+];
+
+const deliveryReasonText: Record<string, string> = {
+  number_not_registered: "nomor tidak ditemukan di WhatsApp.",
+  address_unavailable: "alamat WhatsApp tidak berhasil ditemukan.",
+  "bad-request": "WhatsApp menolak alamat atau pesan (bad-request).",
+  timeout: "koneksi WhatsApp timeout; coba lagi setelah bot stabil.",
+};
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const result = await response.json() as T & { error?: string };
@@ -91,6 +114,17 @@ export default function AdminPanel() {
   const [whatsappNotice, setWhatsappNotice] = useState("");
   const [whatsappFailures, setWhatsappFailures] = useState<WhatsAppDeliveryResult[]>([]);
   const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<AdminTab>(() => {
+    if (typeof window === "undefined") return "overview";
+    const hash = window.location.hash.replace("#", "");
+    return hash === "whatsapp-announcement" ? "whatsapp" : (ADMIN_TABS.find((item) => item.value === hash)?.value ?? "overview");
+  });
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+
+  function changeTab(next: AdminTab) {
+    setTab(next);
+    window.history.replaceState(null, "", next === "overview" ? window.location.pathname : `#${next === "whatsapp" ? "whatsapp-announcement" : next}`);
+  }
 
   useEffect(() => {
     let active = true;
@@ -284,110 +318,139 @@ export default function AdminPanel() {
 
   const pageCount = Math.max(1, Math.ceil(totalUsers / 20));
   const feedbackPageCount = Math.max(1, Math.ceil(feedbackTotal / 20));
+  const tabOptions = ADMIN_TABS.map((item) => ({
+    ...item,
+    count: item.value === "users" ? totalUsers : item.value === "feedback" ? feedbackTotal : item.value === "whatsapp" && selectedRecipientIds.size ? selectedRecipientIds.size : undefined,
+  }));
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl space-y-6 px-4 py-6 pb-24 sm:px-7 md:px-10">
-      <header className="glass-panel glass-tint-midnight rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 p-6 text-white shadow-lg sm:p-8">
-        <p className="text-xs font-extrabold uppercase tracking-[.2em] text-blue-200">TaQue · Admin</p>
-        <h1 className="mt-2 text-3xl font-black sm:text-4xl">Panel admin</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Cek layanan, atur akun, dan kirim kabar lewat situs atau WhatsApp.</p>
-      </header>
+    <Page>
+      <PageHeader
+        eyebrow="Admin"
+        title="Panel admin"
+        description="Pantau layanan, kelola akun, dan kirim kabar lewat situs atau WhatsApp."
+        actions={<Link href="/admin/whatsapp" className={buttonClass("secondary")}><Settings2 size={17}/>Pengaturan WhatsApp</Link>}
+      />
 
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{notice}</p>}
+      <Segmented label="Bagian panel admin" value={tab} onChange={changeTab} options={tabOptions} className="mb-6"/>
 
-      <Link
-        href="/admin/whatsapp"
-        className="group flex items-center justify-between gap-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 sm:p-6"
-      >
-        <span className="flex min-w-0 items-center gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-            <Settings2 size={22} />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-lg font-black">Pengaturan WhatsApp</span>
-            <span className="mt-1 block text-sm leading-5 text-slate-500 dark:text-slate-400">Kelola salam, pengingat, rekap, pengumuman, dan fitur Channel.</span>
-          </span>
-        </span>
-        <ArrowRight size={20} className="shrink-0 text-emerald-700 transition-transform group-hover:translate-x-1 dark:text-emerald-300" />
-      </Link>
+      {error && <Alert tone="error" className="mb-5">{error}</Alert>}
+      {notice && <Alert tone="success" className="mb-5">{notice}</Alert>}
 
-      <section aria-labelledby="health-heading">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="health-heading" className="text-xl font-black">Ringkasan server</h2>
-          {loading && <span className="text-sm text-slate-500">Sedang memeriksa...</span>}
-        </div>
-        {overview && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Metric icon={Users} label="Total akun" value={overview.accountCount.toLocaleString("id-ID")} />
-            <Metric icon={ShieldAlert} label="Akun dibekukan" value={overview.frozenAccountCount.toLocaleString("id-ID")} />
-            <Metric icon={Activity} label="Akun baru · 30 hari" value={overview.newAccountsLast30Days.toLocaleString("id-ID")} />
-            <Metric icon={ReceiptText} label="Transaksi · 30 hari" value={overview.transactionsLast30Days.toLocaleString("id-ID")} />
-            <Metric icon={Database} label="Respons database" value={`${overview.dbLatencyMs} ms`} />
-            <Metric icon={MemoryStick} label="Uptime / heap server" value={`${formatDuration(overview.serverUptimeSeconds)} · ${overview.heapUsedMb} MB`} />
+      {tab === "overview" && (
+        <div className="space-y-5">
+          <section aria-labelledby="health-heading">
+            <h2 id="health-heading" className="sr-only">Ringkasan server</h2>
+            {overview ? (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <StatTile icon={Users} label="Total akun" value={overview.accountCount.toLocaleString("id-ID")}/>
+                <StatTile icon={Activity} label="Akun baru · 30 hari" value={overview.newAccountsLast30Days.toLocaleString("id-ID")} tone="income"/>
+                <StatTile icon={ShieldAlert} label="Akun dibekukan" value={overview.frozenAccountCount.toLocaleString("id-ID")} tone={overview.frozenAccountCount ? "expense" : "default"}/>
+                <StatTile icon={ReceiptText} label="Transaksi · 30 hari" value={overview.transactionsLast30Days.toLocaleString("id-ID")}/>
+                <StatTile icon={Database} label="Respons database" value={`${overview.dbLatencyMs} ms`} tone="accent"/>
+                <StatTile icon={MemoryStick} label="Uptime · heap" value={`${formatDuration(overview.serverUptimeSeconds)} · ${overview.heapUsedMb} MB`}/>
+              </div>
+            ) : loading ? (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((key) => <Skeleton key={key} className="h-28"/>)}</div>
+            ) : null}
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Uptime dan memori diukur dari server yang sedang membuka halaman ini.</p>
+          </section>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {[
+              { tab: "users" as const, title: "Kelola akun", text: `${totalUsers.toLocaleString("id-ID")} akun terdaftar`, icon: Users },
+              { tab: "whatsapp" as const, title: "Pengumuman WhatsApp", text: "Kirim pesan ke akun terpilih", icon: Send },
+              { tab: "feedback" as const, title: "Masukan pengunjung", text: `${feedbackTotal.toLocaleString("id-ID")} kiriman`, icon: MessageSquareText },
+            ].map(({ tab: target, title, text, icon: Icon }) => (
+              <button key={target} type="button" onClick={() => changeTab(target)} className="ui-card flex items-center gap-3 p-4 text-left transition-colors hover:border-blue-200 sm:p-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-white/10 dark:text-blue-200"><Icon size={18}/></span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{title}</span><span className="block truncate text-xs text-slate-500 dark:text-slate-400">{text}</span></span>
+                <ArrowRight size={17} className="shrink-0 text-slate-400"/>
+              </button>
+            ))}
           </div>
-        )}
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Waktu aktif dan penggunaan memori menunjukkan server yang sedang membuka halaman ini.</p>
-      </section>
-
-      <section id="whatsapp-announcement" className="scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-6">
-        <div>
-          <h2 className="text-xl font-black">Konten situs</h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Atur sapaan di dashboard dan kabar yang tampil untuk pengguna.</p>
         </div>
-        {content ? (
-          <form onSubmit={(event) => void saveContent(event)} className="mt-4 space-y-4">
-            <label className="block text-sm font-semibold">
-              Judul dashboard
-              <input value={content.dashboardTitle} onChange={(event) => setContent({ ...content, dashboardTitle: event.target.value })} maxLength={100} required className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
-            </label>
-            <label className="block text-sm font-semibold">
-              Deskripsi dashboard
-              <input value={content.dashboardSubtitle} onChange={(event) => setContent({ ...content, dashboardSubtitle: event.target.value })} maxLength={200} className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
-            </label>
-            <label className="block text-sm font-semibold">
-              Judul pengumuman
-              <input value={content.announcementTitle} onChange={(event) => setContent({ ...content, announcementTitle: event.target.value })} maxLength={80} required className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
-            </label>
-            <label className="block text-sm font-semibold">
-              Isi pengumuman
-              <textarea value={content.announcementBody} onChange={(event) => setContent({ ...content, announcementBody: event.target.value })} maxLength={2000} rows={4} className="mt-1 w-full resize-y rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" placeholder="Tulis kabar yang ingin kamu sampaikan." />
-            </label>
-            <label className="flex items-center gap-3 text-sm font-semibold">
-              <input type="checkbox" checked={content.announcementEnabled} onChange={(event) => setContent({ ...content, announcementEnabled: event.target.checked })} className="size-4 accent-blue-700" />
-              Tampilkan pengumuman kepada pengguna
-            </label>
-            {contentMessage && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{contentMessage}</p>}
-            <button disabled={contentBusy} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{contentBusy ? "Menyimpan..." : "Simpan perubahan"}</button>
-          </form>
-        ) : loading ? <p className="mt-4 text-sm text-slate-500">Sedang memuat...</p> : null}
-      </section>
+      )}
 
-      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-6">
-        <div>
-          <h2 className="text-xl font-black">Pengumuman WhatsApp</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
-            Pilih akun yang nomornya terhubung ke WhatsApp. Akun yang dibekukan atau belum menyelesaikan pengaturan awal tidak bisa menerima pesan. Maksimal 100 penerima sekali kirim.
-          </p>
-        </div>
-        <form onSubmit={(event) => void sendWhatsAppAnnouncement(event)} className="mt-4 space-y-3">
-          <label className="block text-sm font-semibold">
-            Isi pesan
-            <textarea
-              value={whatsappMessage}
-              onChange={(event) => setWhatsappMessage(event.target.value)}
-              maxLength={1000}
-              rows={5}
-              required
-              className="mt-1 w-full resize-y rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950"
-              placeholder="Tulis pesan yang ingin kamu kirim..."
-            />
-          </label>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-              Penerima terpilih: {selectedRecipientIds.size}/100
-            </p>
-            <div className="flex flex-wrap gap-2">
+      {tab === "users" && (
+        <Card padded={false} className="overflow-hidden">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-5 dark:border-white/10 sm:p-6">
+            <div>
+              <h2 className="text-lg font-black">Akun pengguna</h2>
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{totalUsers.toLocaleString("id-ID")} akun · centang akun untuk dijadikan penerima pengumuman WhatsApp</p>
+            </div>
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const nextQuery = queryInput.trim();
+              if (nextQuery !== query || page !== 1) {
+                setUsersLoading(true);
+                setPage(1);
+                setQuery(nextQuery);
+              }
+            }} className="flex w-full gap-2 sm:w-auto">
+              <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+                <span className="sr-only">Cari akun</span>
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                <input value={queryInput} onChange={(event) => setQueryInput(event.target.value)} maxLength={100} placeholder="Cari nama atau email" className={`${fieldClass} !mt-0 h-11 pl-9`}/>
+              </label>
+              <button className={buttonClass("primary")}>Cari</button>
+            </form>
+          </div>
+          {usersLoading ? (
+            <div className="space-y-2 p-5">{[0, 1, 2].map((key) => <Skeleton key={key} className="h-16"/>)}</div>
+          ) : users.length ? (
+            <ul className="divide-y divide-slate-100 dark:divide-white/5">
+              {users.map((user) => (
+                <AdminUserRow
+                  key={user.id}
+                  user={user}
+                  onSave={saveUser}
+                  selectable={Boolean(user.phoneWa?.trim() && user.onboardingCompleted && !user.isFrozen)}
+                  selected={selectedRecipientIds.has(user.id)}
+                  onSelect={(selected) => toggleRecipient(user.id, selected)}
+                  editing={editingUserId === user.id}
+                  onToggleEdit={() => setEditingUserId((current) => current === user.id ? null : user.id)}
+                />
+              ))}
+            </ul>
+          ) : <div className="p-5"><EmptyState icon={Users} title="Tidak ada akun yang cocok" description="Coba kata kunci lain."/></div>}
+          <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-sm dark:border-white/10 sm:px-6">
+            <button type="button" disabled={page <= 1} onClick={() => { setUsersLoading(true); setPage((current) => current - 1); }} className={buttonClass("ghost", "sm")}>Sebelumnya</button>
+            <span className="text-slate-500 dark:text-slate-400">Halaman {page} dari {pageCount}</span>
+            <button type="button" disabled={page >= pageCount} onClick={() => { setUsersLoading(true); setPage((current) => current + 1); }} className={buttonClass("ghost", "sm")}>Berikutnya</button>
+          </div>
+        </Card>
+      )}
+
+      {tab === "whatsapp" && (
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+          <Card as="form" id="whatsapp-announcement" onSubmit={(event: FormEvent<HTMLFormElement>) => void sendWhatsAppAnnouncement(event)} className="lg:col-span-2">
+            <CardHeader title="Pengumuman WhatsApp" icon={Send} description="Pesan dikirim langsung oleh Dyna ke akun terpilih dan tidak bisa ditarik kembali."/>
+            <Field label="Isi pesan" hint={`${whatsappMessage.length}/1000 karakter. Pesan diawali sapaan “Halo <nama>!”.`}>
+              <textarea value={whatsappMessage} onChange={(event) => setWhatsappMessage(event.target.value)} maxLength={1000} rows={7} required placeholder="Tulis pesan yang ingin kamu kirim..." className={`${fieldClass} resize-y`}/>
+            </Field>
+            {whatsappError && <Alert tone="error" className="mt-4">{whatsappError}</Alert>}
+            {whatsappNotice && <Alert tone="success" className="mt-4">{whatsappNotice}</Alert>}
+            {whatsappFailures.length > 0 && (
+              <Alert tone="warning" title="Gagal terkirim" className="mt-4">
+                <ul className="mt-1 space-y-1">
+                  {whatsappFailures.map((item) => <li key={item.userId}>{item.name}: {deliveryReasonText[item.reason ?? ""] ?? "pesan gagal dikirim; periksa koneksi bot."}</li>)}
+                </ul>
+              </Alert>
+            )}
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4 dark:border-white/10">
+              <button disabled={whatsappBusy || !whatsappMessage.trim() || !selectedRecipientIds.size} className={buttonClass("primary")}>
+                <Send size={16}/>{whatsappBusy ? "Mengirim..." : `Kirim ke ${selectedRecipientIds.size} akun`}
+              </button>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Penerima" icon={Users} action={<Badge tone={selectedRecipientIds.size ? "default" : "muted"}>{selectedRecipientIds.size}/100</Badge>}/>
+            <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">Hanya akun aktif yang sudah menautkan WhatsApp dan menyelesaikan onboarding yang bisa dipilih.</p>
+            <div className="mt-4 grid gap-2">
+              <button type="button" disabled={selectingAllRecipients || whatsappBusy} onClick={() => void selectAllWhatsAppRecipients()} className={buttonClass("soft")}>{selectingAllRecipients ? "Memilih..." : "Pilih semua yang memenuhi syarat"}</button>
+              <button type="button" onClick={() => changeTab("users")} className={buttonClass("secondary")}>Pilih manual di tab Akun</button>
               <button
                 type="button"
                 disabled={!selectedRecipientIds.size || whatsappBusy}
@@ -397,163 +460,93 @@ export default function AdminPanel() {
                   setWhatsappNotice("");
                   setWhatsappFailures([]);
                 }}
-                className="rounded-xl border border-blue-200 px-4 py-2.5 text-sm font-bold text-blue-800 disabled:opacity-50 dark:border-slate-700 dark:text-blue-200"
+                className={buttonClass("ghost")}
               >
-                Hapus pilihan
-              </button>
-              <button
-                disabled={whatsappBusy || !whatsappMessage.trim() || !selectedRecipientIds.size}
-                className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"
-              >
-                {whatsappBusy ? "Mengirim..." : `Kirim ke ${selectedRecipientIds.size} akun`}
+                Kosongkan pilihan
               </button>
             </div>
-          </div>
-          {whatsappError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{whatsappError}</p>}
-          {whatsappNotice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{whatsappNotice}</p>}
-          {whatsappFailures.length > 0 && (
-            <ul className="space-y-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-              {whatsappFailures.map((item) => (
-                <li key={item.userId}>
-                  {item.name}: {item.reason === "number_not_registered"
-                    ? "nomor tidak ditemukan di WhatsApp."
-                    : item.reason === "address_unavailable"
-                      ? "alamat WhatsApp tidak berhasil ditemukan."
-                      : item.reason === "bad-request"
-                        ? "WhatsApp menolak alamat atau pesan (bad-request)."
-                        : item.reason === "timeout"
-                          ? "koneksi WhatsApp timeout; coba lagi setelah bot stabil."
-                          : "pesan gagal dikirim; periksa koneksi bot."}
+            <Link href="/admin/whatsapp" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-blue-800 hover:underline dark:text-blue-200">Cek status bot<ArrowRight size={15}/></Link>
+          </Card>
+        </div>
+      )}
+
+      {tab === "content" && (
+        <Card>
+          <CardHeader title="Konten situs" icon={Megaphone} description="Sapaan di dashboard dan pengumuman yang tampil di atas setiap halaman pengguna."/>
+          {content ? (
+            <form onSubmit={(event) => void saveContent(event)} className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <Field label="Judul dashboard"><input value={content.dashboardTitle} onChange={(event) => setContent({ ...content, dashboardTitle: event.target.value })} maxLength={100} required className={fieldClass}/></Field>
+                <Field label="Deskripsi dashboard"><input value={content.dashboardSubtitle} onChange={(event) => setContent({ ...content, dashboardSubtitle: event.target.value })} maxLength={200} className={fieldClass}/></Field>
+              </div>
+              <div className="border-t border-slate-100 pt-4 dark:border-white/10">
+                <Switch checked={content.announcementEnabled} onChange={(checked) => setContent({ ...content, announcementEnabled: checked })} label="Tampilkan pengumuman kepada pengguna" description="Muncul sebagai kartu di bagian atas halaman aplikasi."/>
+              </div>
+              <Field label="Judul pengumuman"><input value={content.announcementTitle} onChange={(event) => setContent({ ...content, announcementTitle: event.target.value })} maxLength={80} required className={fieldClass}/></Field>
+              <Field label="Isi pengumuman"><textarea value={content.announcementBody} onChange={(event) => setContent({ ...content, announcementBody: event.target.value })} maxLength={2000} rows={6} placeholder="Tulis kabar yang ingin kamu sampaikan." className={`${fieldClass} resize-y`}/></Field>
+              {contentMessage && <Alert tone="success">{contentMessage}</Alert>}
+              <div className="flex justify-end border-t border-slate-100 pt-4 dark:border-white/10">
+                <button disabled={contentBusy} className={buttonClass("primary")}><Save size={16}/>{contentBusy ? "Menyimpan..." : "Simpan perubahan"}</button>
+              </div>
+            </form>
+          ) : loading ? <Skeleton className="h-64"/> : null}
+        </Card>
+      )}
+
+      {tab === "feedback" && (
+        <Card>
+          <CardHeader
+            title="Masukan & saran pengunjung"
+            icon={MessageSquareText}
+            description={`${feedbackTotal.toLocaleString("id-ID")} kiriman · hanya dapat dilihat admin`}
+            action={<button type="button" disabled={feedbackLoading} onClick={() => { setFeedbackLoading(true); setFeedbackRefresh((current) => current + 1); }} className={buttonClass("secondary", "sm")}><RefreshCw size={14} className={feedbackLoading ? "animate-spin" : ""}/>{feedbackLoading ? "Memuat..." : "Muat ulang"}</button>}
+          />
+          {feedbackError && <Alert tone="error" className="mb-4">{feedbackError}</Alert>}
+          {feedbackLoading && feedback.length === 0 ? (
+            <div className="space-y-2">{[0, 1].map((key) => <Skeleton key={key} className="h-20"/>)}</div>
+          ) : feedback.length ? (
+            <ul className="space-y-3">
+              {feedback.map((item) => (
+                <li key={item.id} className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge tone={item.category === "SARAN" ? "default" : "warning"}>{item.category === "SARAN" ? "Saran" : "Masukan / kendala"}</Badge>
+                    <time className="text-xs text-slate-500 dark:text-slate-400" dateTime={item.createdAt}>{formatAppDate(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}</time>
+                  </div>
+                  <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{item.message}</p>
                 </li>
               ))}
             </ul>
-          )}
-        </form>
-      </section>
-
-      <section aria-labelledby="feedback-heading" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="feedback-heading" className="flex items-center gap-2 text-xl font-black"><MessageSquareText size={20} />Masukan & saran pengunjung</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{feedbackTotal.toLocaleString("id-ID")} kiriman · hanya dapat dilihat admin</p>
-          </div>
-          <button
-            type="button"
-            disabled={feedbackLoading}
-            onClick={() => {
-              setFeedbackLoading(true);
-              setFeedbackRefresh((current) => current + 1);
-            }}
-            className="rounded-xl border border-blue-200 px-4 py-2 text-sm font-bold text-blue-800 disabled:opacity-50 dark:border-slate-700 dark:text-blue-200"
-          >
-            {feedbackLoading ? "Memuat..." : "Muat ulang"}
-          </button>
-        </div>
-        {feedbackError && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{feedbackError}</p>}
-        {feedbackLoading && feedback.length === 0 ? (
-          <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-950">Memuat masukan...</p>
-        ) : feedback.length ? (
-          <div className="space-y-3">
-            {feedback.map((item) => (
-              <article key={item.id} className="rounded-xl border border-blue-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${item.category === "SARAN" ? "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
-                    {item.category === "SARAN" ? "Saran" : "Masukan / kendala"}
-                  </span>
-                  <time className="text-xs text-slate-500 dark:text-slate-400" dateTime={item.createdAt}>
-                    {formatAppDate(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-                  </time>
-                </div>
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-800 dark:text-slate-200">{item.message}</p>
-              </article>
-            ))}
-            {feedbackPageCount > 1 && (
-              <div className="flex items-center justify-between rounded-xl bg-white px-2 py-2 text-sm dark:bg-slate-900">
-                <button type="button" disabled={feedbackPage <= 1 || feedbackLoading} onClick={() => { setFeedbackLoading(true); setFeedbackPage((current) => current - 1); }} className="font-bold text-blue-700 disabled:text-slate-400">Sebelumnya</button>
-                <span className="text-slate-500">Halaman {feedbackPage} dari {feedbackPageCount}</span>
-                <button type="button" disabled={feedbackPage >= feedbackPageCount || feedbackLoading} onClick={() => { setFeedbackLoading(true); setFeedbackPage((current) => current + 1); }} className="font-bold text-blue-700 disabled:text-slate-400">Berikutnya</button>
-              </div>
-            )}
-          </div>
-        ) : !feedbackError ? (
-          <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-950">Belum ada masukan atau saran.</p>
-        ) : null}
-      </section>
-
-      <section>
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-black">Akun pengguna</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{totalUsers.toLocaleString("id-ID")} akun · hanya profil dan status akses yang ditampilkan</p>
-          </div>
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <button
-              type="button"
-              disabled={selectingAllRecipients || whatsappBusy}
-              onClick={() => void selectAllWhatsAppRecipients()}
-              className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
-            >
-              {selectingAllRecipients ? "Memilih..." : "Pilih semua akun"}
-            </button>
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              const nextQuery = queryInput.trim();
-              if (nextQuery !== query || page !== 1) {
-                setUsersLoading(true);
-                setPage(1);
-                setQuery(nextQuery);
-              }
-            }} className="flex min-w-0 flex-1 gap-2 sm:flex-none">
-              <input value={queryInput} onChange={(event) => setQueryInput(event.target.value)} maxLength={100} placeholder="Cari nama atau email" className="min-w-0 flex-1 rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm dark:bg-slate-900 sm:w-64" />
-              <button className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white dark:bg-blue-700">Cari</button>
-            </form>
-          </div>
-        </div>
-        {usersLoading ? <p className="rounded-2xl bg-white p-5 text-sm text-slate-500 dark:bg-slate-900">Sedang mengambil daftar akun…</p> : users.length ? (
-          <div className="space-y-3">
-            {users.map((user) => (
-              <AdminUserCard
-                key={user.id}
-                user={user}
-                onSave={saveUser}
-                selectable={Boolean(user.phoneWa?.trim() && user.onboardingCompleted && !user.isFrozen)}
-                selected={selectedRecipientIds.has(user.id)}
-                onSelect={(selected) => toggleRecipient(user.id, selected)}
-              />
-            ))}
-            <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm dark:bg-slate-900">
-              <button type="button" disabled={page <= 1} onClick={() => { setUsersLoading(true); setPage((current) => current - 1); }} className="font-bold text-blue-700 disabled:text-slate-400">Sebelumnya</button>
-              <span className="text-slate-500">Halaman {page} dari {pageCount}</span>
-              <button type="button" disabled={page >= pageCount} onClick={() => { setUsersLoading(true); setPage((current) => current + 1); }} className="font-bold text-blue-700 disabled:text-slate-400">Berikutnya</button>
+          ) : !feedbackError ? <EmptyState icon={MessageSquareText} title="Belum ada masukan" description="Kiriman dari formulir masukan di website akan muncul di sini."/> : null}
+          {feedbackPageCount > 1 && (
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm dark:border-white/10">
+              <button type="button" disabled={feedbackPage <= 1 || feedbackLoading} onClick={() => { setFeedbackLoading(true); setFeedbackPage((current) => current - 1); }} className={buttonClass("ghost", "sm")}>Sebelumnya</button>
+              <span className="text-slate-500 dark:text-slate-400">Halaman {feedbackPage} dari {feedbackPageCount}</span>
+              <button type="button" disabled={feedbackPage >= feedbackPageCount || feedbackLoading} onClick={() => { setFeedbackLoading(true); setFeedbackPage((current) => current + 1); }} className={buttonClass("ghost", "sm")}>Berikutnya</button>
             </div>
-          </div>
-        ) : <p className="rounded-2xl bg-white p-5 text-sm text-slate-500 dark:bg-slate-900">Tidak ada akun yang cocok.</p>}
-      </section>
-    </main>
+          )}
+        </Card>
+      )}
+    </Page>
   );
 }
 
-function Metric({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: string }) {
-  return (
-    <article className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800">
-      <div className="flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400"><Icon size={17} className="text-blue-600" />{label}</div>
-      <p className="mt-3 text-2xl font-black text-slate-900 dark:text-white">{value}</p>
-    </article>
-  );
-}
 
-function AdminUserCard({
+function AdminUserRow({
   user,
   onSave,
   selectable,
   selected,
   onSelect,
+  editing,
+  onToggleEdit,
 }: {
   user: AdminUser;
   onSave: (user: AdminUser, password: string) => Promise<void>;
   selectable: boolean;
   selected: boolean;
   onSelect: (selected: boolean) => void;
+  editing: boolean;
+  onToggleEdit: () => void;
 }) {
   const [email, setEmail] = useState(user.email || "");
   const [name, setName] = useState(user.name);
@@ -564,6 +557,7 @@ function AdminUserCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const displayEmail = user.googleEmail || user.email || "Email belum tersedia";
+  const initials = user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -572,6 +566,7 @@ function AdminUserCard({
     try {
       await onSave({ ...user, email: email || null, name, jobTitle, phoneWa, isFrozen }, password);
       setPassword("");
+      onToggleEdit();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Perubahan akun belum tersimpan. Coba lagi.");
     } finally {
@@ -580,58 +575,57 @@ function AdminUserCard({
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className={`rounded-2xl bg-white p-4 shadow-sm ring-1 dark:bg-slate-900 ${isFrozen ? "ring-red-200 dark:ring-red-900" : "ring-blue-100 dark:ring-slate-800"}`}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="break-all font-bold">{displayEmail}</p>
-          <p className="mt-1 text-xs text-slate-500">Terdaftar {formatAppDate(user.createdAt, { dateStyle: "medium" })} · {user.googleEmail ? "Google" : "Email"}</p>
-          <label className={`mt-2 inline-flex items-center gap-2 text-xs font-semibold ${selectable ? "text-blue-700 dark:text-blue-300" : "text-slate-400"}`}>
-            <input
-              type="checkbox"
-              checked={selected}
-              disabled={!selectable}
-              onChange={(event) => onSelect(event.target.checked)}
-              className="size-4 accent-blue-700"
-            />
-            {selectable ? "Pilih untuk pengumuman WhatsApp" : "Tidak memenuhi syarat WhatsApp"}
-          </label>
+    <li className={editing ? "bg-slate-50/70 dark:bg-white/[.03]" : ""}>
+      <div className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+        <input
+          type="checkbox"
+          checked={selected}
+          disabled={!selectable}
+          onChange={(event) => onSelect(event.target.checked)}
+          aria-label={selectable ? `Pilih ${user.name} untuk pengumuman WhatsApp` : `${user.name} tidak memenuhi syarat pengumuman WhatsApp`}
+          title={selectable ? "Pilih untuk pengumuman WhatsApp" : "Tidak memenuhi syarat WhatsApp"}
+          className="size-4 shrink-0 disabled:opacity-30"
+        />
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-xs font-black text-blue-800 dark:bg-white/10 dark:text-blue-100">{initials}</span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold">
+            <span className="truncate">{user.name}</span>
+            {user.isPrimaryAdmin && <Badge>Admin</Badge>}
+            {user.isFrozen ? <Badge tone="danger">Dibekukan</Badge> : !user.onboardingCompleted && <Badge tone="warning">Onboarding belum selesai</Badge>}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+            {displayEmail} · {user.googleEmail ? "Google" : "Email"} · terdaftar {formatAppDate(user.createdAt, { dateStyle: "medium" })}
+          </p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${isFrozen ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"}`}>
-          {isFrozen ? "Dibekukan" : "Aktif"}
-        </span>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs font-semibold text-slate-500">Email akun
-          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={user.isPrimaryAdmin} maxLength={254} className="mt-1 w-full rounded-xl border border-blue-100 p-2.5 text-sm font-normal text-slate-900 disabled:bg-slate-100 dark:bg-slate-950 dark:text-white dark:disabled:bg-slate-800" />
-          {user.isPrimaryAdmin && <span className="mt-1 block font-normal">Email admin utama dikunci.</span>}
-        </label>
-        <label className="text-xs font-semibold text-slate-500">Nama
-          <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} className="mt-1 w-full rounded-xl border border-blue-100 p-2.5 text-sm font-normal text-slate-900 dark:bg-slate-950 dark:text-white" />
-        </label>
-        <label className="text-xs font-semibold text-slate-500">Pekerjaan
-          <input value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} maxLength={80} className="mt-1 w-full rounded-xl border border-blue-100 p-2.5 text-sm font-normal text-slate-900 dark:bg-slate-950 dark:text-white" />
-        </label>
-        <label className="text-xs font-semibold text-slate-500">WhatsApp
-          <input value={phoneWa} onChange={(event) => setPhoneWa(event.target.value)} maxLength={32} className="mt-1 w-full rounded-xl border border-blue-100 p-2.5 text-sm font-normal text-slate-900 dark:bg-slate-950 dark:text-white" />
-        </label>
-        <label className="text-xs font-semibold text-slate-500">Kata sandi baru (opsional)
-          <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} maxLength={128} autoComplete="new-password" className="mt-1 w-full rounded-xl border border-blue-100 p-2.5 text-sm font-normal text-slate-900 dark:bg-slate-950 dark:text-white" placeholder="Kosongkan jika tidak diubah" />
-        </label>
-        <label className="text-xs font-semibold text-slate-500">Akses akun
-          <select value={isFrozen ? "frozen" : "active"} onChange={(event) => setIsFrozen(event.target.value === "frozen")} className="mt-1 w-full rounded-xl border border-blue-100 bg-white p-2.5 text-sm font-normal text-slate-900 dark:bg-slate-950 dark:text-white">
-            <option value="active">Aktif</option>
-            <option value="frozen">Bekukan</option>
-          </select>
-        </label>
-      </div>
-      {user.googleEmail && user.googleEmail !== user.email && <p className="mt-2 text-xs text-slate-500">Login Google tetap menggunakan {user.googleEmail}.</p>}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">{user.onboardingCompleted ? "Onboarding selesai" : "Onboarding belum selesai"}</p>
-        <button disabled={busy} className={`rounded-xl px-4 py-2 text-sm font-bold text-white disabled:opacity-50 ${isFrozen ? "bg-red-700" : "bg-blue-700"}`}>
-          {busy ? "Menyimpan..." : isFrozen ? "Simpan & bekukan" : "Simpan perubahan"}
+        <span className="hidden shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400 md:block">{user.phoneWa || "Tanpa WhatsApp"}</span>
+        <button type="button" onClick={onToggleEdit} aria-expanded={editing} className={buttonClass(editing ? "soft" : "secondary", "sm")}>
+          {editing ? <ChevronUp size={14}/> : <Pencil size={14}/>}<span className="hidden sm:inline">{editing ? "Tutup" : "Edit"}</span>
         </button>
       </div>
-      {error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-    </form>
+      {editing && (
+        <form onSubmit={(event) => void submit(event)} className="px-5 pb-5 sm:px-6 sm:pl-[5.75rem]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Email akun" hint={user.isPrimaryAdmin ? "Email admin utama dikunci." : user.googleEmail && user.googleEmail !== user.email ? `Login Google tetap memakai ${user.googleEmail}.` : undefined}>
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={user.isPrimaryAdmin} maxLength={254} className={fieldClass}/>
+            </Field>
+            <Field label="Nama"><input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} className={fieldClass}/></Field>
+            <Field label="Pekerjaan"><input value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} maxLength={80} className={fieldClass}/></Field>
+            <Field label="WhatsApp"><input value={phoneWa} onChange={(event) => setPhoneWa(event.target.value)} maxLength={32} className={fieldClass}/></Field>
+            <Field label="Kata sandi baru (opsional)"><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} maxLength={128} autoComplete="new-password" placeholder="Kosongkan jika tidak diubah" className={fieldClass}/></Field>
+            <Field label="Akses akun">
+              <select value={isFrozen ? "frozen" : "active"} onChange={(event) => setIsFrozen(event.target.value === "frozen")} className={fieldClass}>
+                <option value="active">Aktif</option>
+                <option value="frozen">Bekukan</option>
+              </select>
+            </Field>
+          </div>
+          {error && <Alert tone="error" className="mt-4">{error}</Alert>}
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={onToggleEdit} className={buttonClass("secondary")}>Batal</button>
+            <button disabled={busy} className={buttonClass(isFrozen && !user.isFrozen ? "danger" : "primary")}>{busy ? "Menyimpan..." : isFrozen && !user.isFrozen ? "Simpan & bekukan" : "Simpan perubahan"}</button>
+          </div>
+        </form>
+      )}
+    </li>
   );
 }

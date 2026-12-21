@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Bot, Camera, ChevronRight,
-  Eye, EyeOff, FileDown, Landmark, Plus, Search, Sparkles, Wallet, X,
-  Pencil, Save,
+  ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Bot, Camera, ChevronRight, CreditCard,
+  Eye, EyeOff, FileDown, Landmark, PiggyBank, Plus, ReceiptText, Search, Sparkles, Wallet, X,
+  Pencil, Save, Trash2,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { formatAppDate, getAppDateKey } from "@/lib/datetime";
@@ -19,6 +18,10 @@ import {
 } from "@/lib/financial-providers";
 import RecordingModal from "@/components/RecordingModal";
 import DynaRobot3D from "@/components/DynaRobot3D";
+import {
+  Alert, Card, CardHeader, EmptyState, Field, Modal, Page, PageHeader, Progress, Segmented, Skeleton,
+  buttonClass, fieldClass,
+} from "@/components/ui";
 
 type Transaction = {
   id: string;
@@ -58,12 +61,16 @@ type DashboardData = {
   prioritySaving: null | { name: string; targetAmount: number; currentAmount: number; targetDate: string };
   transactions: Transaction[];
 };
-const periods = [
-  ["today", "Hari Ini"], ["week", "Minggu Ini"], ["month", "Bulan Ini"], ["all", "Semua"],
-] as const;
+type Period = "today" | "week" | "month" | "all";
+const periods: ReadonlyArray<{ value: Period; label: string }> = [
+  { value: "today", label: "Hari ini" },
+  { value: "week", label: "Minggu ini" },
+  { value: "month", label: "Bulan ini" },
+  { value: "all", label: "Semua" },
+];
 
 export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashboardTitle: string; dashboardSubtitle: string }) {
-  const [period, setPeriod] = useState<(typeof periods)[number][0]>("month");
+  const [period, setPeriod] = useState<Period>("month");
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -122,6 +129,8 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
         : data.prioritySaving
           ? `Target “${data.prioritySaving.name}” sudah menunggu. Sedikit demi sedikit, progresnya tetap jalan.`
           : "Ringkasanmu sudah siap. Pertahankan kebiasaan mencatat agar arah keuanganmu makin kelihatan.";
+  const hidden = (value: number) => (showBalance ? formatRupiah(value) : "Rp ••••••");
+  const periodLabel = periods.find((item) => item.value === period)?.label.toLowerCase() ?? "";
 
   async function openTransaction(item: Transaction) {
     setTransaction(item);
@@ -140,145 +149,227 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 pb-24 pt-5 sm:px-7 md:px-10 md:pb-10">
-      <header className="mb-6 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 md:hidden">
-          <div className="glass-panel glass-tint-violet grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800">
-            <Image src="/taque-logo.png" alt="TaQue — Tabungan Que" width={768} height={768} className="size-[66px] object-contain" />
+    <Page>
+      <PageHeader
+        eyebrow="Dompet"
+        title={dashboardInsight.title}
+        description={dashboardInsight.subtitle}
+        actions={<>
+          <button type="button" onClick={() => setSearchOpen((value) => !value)} aria-label="Cari transaksi" aria-pressed={searchOpen} className={buttonClass("secondary", "icon")}><Search size={18}/></button>
+          <a href={`/api/reports/pdf?period=${period}`} aria-label="Unduh laporan PDF" className={buttonClass("secondary", "icon")}><FileDown size={18}/></a>
+          <button type="button" onClick={() => setQuickOpen(true)} className={buttonClass("primary", "md")}><Plus size={18}/>Catat transaksi</button>
+        </>}
+      />
+
+      {searchOpen && (
+        <div className="ui-card mb-5 flex items-center gap-2 px-4">
+          <Search size={18} className="shrink-0 text-slate-400"/>
+          <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari kategori, catatan, atau nominal..." aria-label="Cari transaksi" className="min-w-0 flex-1 bg-transparent py-3.5 text-sm outline-none"/>
+          <button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Tutup pencarian" className={buttonClass("ghost", "icon", "size-9")}><X size={17}/></button>
+        </div>
+      )}
+
+      {error && <Alert tone="error" className="mb-5">{error}</Alert>}
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        {/* Total kekayaan */}
+        <section aria-label="Total kekayaan" className="ui-hero p-5 sm:p-7 lg:col-span-2">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-white/70">Total kekayaan</p>
+              {loading && !data
+                ? <Skeleton className="mt-3 h-10 w-56 bg-white/15"/>
+                : <p className="mt-2 text-3xl font-black tabular-nums sm:text-4xl">{hidden(data?.totalWealth ?? 0)}</p>}
+            </div>
+            <button type="button" onClick={() => setShowBalance((value) => !value)} aria-label={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"} className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20">
+              {showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}
+            </button>
           </div>
-          <div><p className="font-extrabold leading-5">TaQue</p><p className="text-[11px] font-semibold text-slate-500">Catat uangmu dengan rapi.</p></div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setSearchOpen((value) => !value)} aria-label="Cari transaksi" className="grid h-11 w-11 place-items-center rounded-full border border-blue-100 bg-white text-blue-600 dark:border-slate-700 dark:bg-slate-900"><Search size={19}/></button>
-          <a href={`/api/reports/pdf?period=${period}`} className="grid h-11 w-11 place-items-center rounded-full border border-blue-100 bg-white text-blue-600 dark:border-slate-700 dark:bg-slate-900" aria-label="Unduh laporan PDF"><FileDown size={19}/></a>
-          <button onClick={() => setQuickOpen(true)} aria-label="Tambah transaksi" className="grid h-11 w-11 place-items-center rounded-full bg-blue-700 text-white shadow-sm shadow-blue-900/20 md:hidden"><Plus size={20}/></button>
-        </div>
-      </header>
+          <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+            {[
+              { label: "Dompet", value: data?.walletBalance ?? 0, icon: Wallet },
+              { label: "Tabungan", value: data?.totalSavings ?? 0, icon: PiggyBank },
+              { label: "Aset", value: data?.totalAssets ?? 0, icon: Landmark },
+            ].map(({ label, value, icon: Icon }) => (
+              <div key={label} className="min-w-0 rounded-xl bg-white/10 px-3 py-2.5 sm:px-4 sm:py-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-white/70"><Icon size={13} className="shrink-0"/>{label}</dt>
+                <dd className="mt-1 break-words text-[13px] font-black leading-tight tabular-nums sm:text-base">{hidden(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      {searchOpen && <div className="glass-panel mb-5 flex items-center gap-2 rounded-2xl border border-blue-200 bg-white px-4 py-2 shadow-sm dark:bg-slate-900"><Search size={18} className="text-blue-500"/><input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari transaksi atau nominal..." className="min-w-0 flex-1 bg-transparent py-2 outline-none"/><button onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Tutup pencarian"><X size={18}/></button></div>}
+        {/* Catatan Dyna */}
+        <Card className="dyna-dashboard-card flex h-full items-center gap-3 overflow-hidden !py-4 sm:!py-5">
+          <div className="min-w-0 flex-1">
+            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-blue-700 dark:text-blue-200"><Sparkles size={13}/>Catatan Dyna</p>
+            <p className="mt-2 text-sm font-semibold leading-6 text-slate-700 dark:text-slate-200">{dynaTip}</p>
+            <Link href="/chat" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-blue-800 hover:underline dark:text-blue-200">Ngobrol dengan Dyna<ChevronRight size={15}/></Link>
+          </div>
+          <DynaRobot3D className="h-32 w-24 shrink-0 sm:h-36 sm:w-28" variant="compact"/>
+        </Card>
 
-      {data?.today && <div className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-slate-400">{formatAppDate(data.today, { weekday: "long", day: "numeric", month: "long" })}</div>}
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{dashboardInsight.title}</h1><p className="mt-1 text-slate-500">{dashboardInsight.subtitle}</p></div>
-        <Link href="/chat" className="hidden items-center gap-2 rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 sm:flex"><Sparkles size={17}/> Catat via Chat</Link>
+        {/* Ringkasan periode */}
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Arus uang"
+            description={`Pemasukan dan pengeluaran ${periodLabel}.`}
+            className="!mb-4"
+          />
+          <Segmented label="Periode ringkasan" value={period} onChange={setPeriod} options={periods}/>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <FlowTile type="INCOME" amount={data?.totalIncome ?? 0} loading={loading} onClick={() => setActiveDetail("INCOME")}/>
+            <FlowTile type="EXPENSE" amount={data?.totalExpense ?? 0} loading={loading} onClick={() => setActiveDetail("EXPENSE")}/>
+          </div>
+        </Card>
+
+        {/* Target utama */}
+        <Card className="h-full">
+          <CardHeader title="Target tabungan" icon={PiggyBank} className="!mb-4"/>
+          {data?.prioritySaving ? (
+            <Link href="/tabungan" className="block rounded-xl hover:opacity-90">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="truncate text-sm font-bold">{data.prioritySaving.name}</p>
+                <p className="text-sm font-black text-blue-800 dark:text-blue-200">{Math.round(data.prioritySaving.currentAmount / data.prioritySaving.targetAmount * 100)}%</p>
+              </div>
+              <div className="mt-3"><Progress value={data.prioritySaving.currentAmount / data.prioritySaving.targetAmount * 100} label="Progres target utama"/></div>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{hidden(data.prioritySaving.currentAmount)} dari {hidden(data.prioritySaving.targetAmount)}</p>
+            </Link>
+          ) : (
+            <div>
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">Belum ada target. Mulai dari satu tujuan kecil.</p>
+              <Link href="/tabungan" className={buttonClass("soft", "sm", "mt-3")}><Plus size={15}/>Buat target</Link>
+            </div>
+          )}
+        </Card>
+
+        {/* Riwayat transaksi */}
+        <Card padded={false} className="order-last overflow-hidden lg:order-none lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
+            <div>
+              <h2 className="text-lg font-black">Riwayat transaksi</h2>
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{search ? `${visibleTransactions.length} hasil untuk “${search}”` : `Transaksi ${periodLabel}`}</p>
+            </div>
+          </div>
+          {loading && !data ? (
+            <div className="space-y-2 px-5 pb-5 sm:px-6">{[0, 1, 2].map((key) => <Skeleton key={key} className="h-14"/>)}</div>
+          ) : !visibleTransactions.length ? (
+            <div className="px-5 pb-5 sm:px-6">
+              <EmptyState
+                icon={ReceiptText}
+                title={search ? "Tidak ada transaksi yang cocok" : "Belum ada transaksi"}
+                description={search ? "Coba kata kunci atau nominal lain." : "Transaksi yang kamu catat akan muncul di sini."}
+                action={!search && <button type="button" onClick={() => setQuickOpen(true)} className={buttonClass("primary", "md")}><Plus size={17}/>Catat transaksi</button>}
+              />
+            </div>
+          ) : (
+            <div className="pb-2">
+              {groupedTransactions.map(([day, items]) => (
+                <div key={day}>
+                  <h3 className="border-y border-slate-100 bg-slate-50/80 px-5 py-2 text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:border-white/5 dark:bg-white/[.03] dark:text-slate-400 sm:px-6">
+                    {formatAppDate(day, { weekday: "long", day: "numeric", month: "long" })}
+                  </h3>
+                  <ul className="divide-y divide-slate-100 dark:divide-white/5">
+                    {items.map((item) => (
+                      <li key={item.id}>
+                        <button type="button" onClick={() => void openTransaction(item)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-white/5 sm:px-6">
+                          <TypeIcon type={item.type}/>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2 text-sm font-bold">
+                              <span className="truncate">{item.category}</span>
+                              {!item.isRead && <span aria-label="Belum dibaca" className="size-2 shrink-0 rounded-full bg-amber-500"/>}
+                            </span>
+                            <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.description || "Tanpa catatan"}</span>
+                          </span>
+                          <span className={`whitespace-nowrap text-sm font-extrabold tabular-nums ${item.type === "INCOME" ? "text-teal-700 dark:text-teal-300" : "text-slate-800 dark:text-slate-100"}`}>
+                            {item.type === "INCOME" ? "+" : "−"}{formatRupiah(item.amount)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {/* Aset & pintasan */}
+        <div className="space-y-5">
+          <Card>
+            <CardHeader
+              title="Aset"
+              icon={Landmark}
+              description="Rekening, e-wallet, emas, atau investasi. Pindah dana tidak mengubah total kekayaan."
+              className="!mb-4"
+            />
+            {data?.assets.length ? (
+              <ul className="divide-y divide-slate-100 dark:divide-white/5">
+                {data.assets.map((asset) => (
+                  <li key={asset.id} className="py-3.5 first:pt-0 last:pb-0">
+                    <div className="flex items-center gap-3">
+                      {(asset.category === "BANK_ACCOUNT" || asset.category === "EWALLET")
+                        ? <ProviderMark providerCode={asset.providerCode} name={asset.name}/>
+                        : <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-white/10 dark:text-blue-200"><Landmark size={17}/></span>}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold">{asset.name}</p>
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">{assetCategoryDescription(asset)}</p>
+                      </div>
+                      <p className="text-sm font-black tabular-nums">{hidden(asset.balance)}</p>
+                    </div>
+                    <div className="mt-2.5 flex gap-2 pl-[3.25rem]">
+                      <button type="button" disabled={(data?.walletBalance ?? 0) <= 0} onClick={() => setAssetTransfer({ asset, type: "DEPOSIT" })} className={buttonClass("soft", "sm")}><ArrowRightLeft size={14}/>Isi</button>
+                      <button type="button" disabled={asset.balance <= 0} onClick={() => setAssetTransfer({ asset, type: "WITHDRAW" })} className={buttonClass("secondary", "sm")}><ArrowDownLeft size={14}/>Tarik</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : loading ? <Skeleton className="h-16"/> : (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600 dark:bg-white/5 dark:text-slate-300">Belum ada aset. Tambahkan rekening atau e-wallet untuk mencatat saldonya.</p>
+            )}
+            <button type="button" onClick={() => setAssetCreateOpen(true)} className={buttonClass("secondary", "md", "mt-4 w-full")}><Plus size={16}/>Tambah aset</button>
+          </Card>
+
+          <Link href="/kredit" className="ui-card flex items-center gap-3 p-4 transition-colors hover:border-blue-200 sm:p-5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-white/10 dark:text-blue-200"><CreditCard size={18}/></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold">Utang & piutang</span>
+              <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                {data?.nearestCredit ? `${data.nearestCredit.title} · jatuh tempo ${formatAppDate(data.nearestCredit.dueDate, { day: "numeric", month: "short" })}` : "Kelola tagihan dan cicilan"}
+              </span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-slate-400"/>
+          </Link>
+        </div>
       </div>
 
-      <section className="dyna-dashboard-card glass-panel glass-tint-violet mb-5 flex items-center justify-between gap-2 overflow-hidden rounded-3xl border border-violet-100 p-4 sm:px-6">
-        <div className="min-w-0 py-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-violet-800 dark:bg-slate-900/60 dark:text-violet-200"><Sparkles size={13}/> Catatan dari Dyna</span>
-          <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-700 dark:text-slate-200">{dynaTip}</p>
-          <Link href="/chat" className="mt-2 inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:underline dark:text-blue-300">Ngobrol dengan Dyna <ChevronRight size={14}/></Link>
-        </div>
-        <DynaRobot3D className="h-36 w-28 shrink-0 sm:h-52 sm:w-44" variant="compact" />
-      </section>
-
-      {error && <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-      {loading || !data ? <div className="mb-5 h-72 animate-pulse rounded-[2rem] bg-blue-100 dark:bg-slate-800"/> : (
-        <>
-          <section className="overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="glass-panel glass-tint-brand relative m-2 rounded-[1.7rem] bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-600 px-6 py-7 text-center text-white shadow-lg shadow-blue-900/15 sm:px-10 sm:py-9">
-              <span className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold"><ArrowUpRight size={15}/> IDR</span>
-              <button onClick={() => setShowBalance((value) => !value)} aria-label="Tampilkan atau sembunyikan saldo" className="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15">{showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}</button>
-              <p className="mt-9 text-xs font-extrabold uppercase tracking-[.2em] text-blue-100">Total Kekayaan</p>
-              <p className="mt-2 text-4xl font-black sm:text-5xl">{showBalance ? formatRupiah(data.totalWealth) : "••••••••"}</p>
-            </div>
-            <div className="grid grid-cols-3 divide-x divide-blue-100 px-2 py-5 dark:divide-slate-700 sm:px-5">
-              <div className="min-w-0 px-1 text-center"><p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:gap-2 sm:text-xs sm:tracking-widest"><Wallet size={14} className="shrink-0 text-blue-500"/> Dompet</p><p className="mt-1 truncate text-sm font-extrabold sm:text-lg">{showBalance ? formatRupiah(data.walletBalance) : "••••"}</p></div>
-              <div className="min-w-0 px-1 text-center"><p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:gap-2 sm:text-xs sm:tracking-widest"><span className="text-blue-500">◈</span> Tabungan</p><p className="mt-1 truncate text-sm font-extrabold sm:text-lg">{showBalance ? formatRupiah(data.totalSavings) : "••••"}</p></div>
-              <div className="min-w-0 px-1 text-center"><p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:gap-2 sm:text-xs sm:tracking-widest"><Landmark size={14} className="shrink-0 text-blue-500"/> Aset</p><p className="mt-1 truncate text-sm font-extrabold sm:text-lg">{showBalance ? formatRupiah(data.totalAssets) : "••••"}</p></div>
-            </div>
-          </section>
-
-          <section className="mt-5 rounded-3xl border border-blue-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="flex items-center gap-2 text-lg font-black"><Landmark size={19} className="text-blue-600"/> Aset</h2>
-                <p className="mt-1 max-w-xl text-xs leading-5 text-slate-500">Pindahkan dana dari dompet ke aset. Ini mengubah pembagian harta, bukan menambah pemasukan atau pengeluaran.</p>
-              </div>
-              <button onClick={() => setAssetCreateOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"><Plus size={16}/> Tambah aset</button>
-            </div>
-            {data.assets.length ? <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-              {data.assets.map((asset) => <article key={asset.id} className="py-4 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    {(asset.category === "BANK_ACCOUNT" || asset.category === "EWALLET") && <ProviderMark providerCode={asset.providerCode} name={asset.name}/>}
-                    <div className="min-w-0">
-                      <p className="truncate font-bold">{asset.name}</p>
-                      <p className="text-xs text-slate-500">{assetCategoryDescription(asset)}</p>
-                    </div>
-                  </div>
-                  <p className="text-base font-black">{showBalance ? formatRupiah(asset.balance) : "••••"}</p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button disabled={data.walletBalance <= 0} onClick={() => setAssetTransfer({ asset, type: "DEPOSIT" })} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-950 dark:text-blue-200"><ArrowRightLeft size={14}/> Pindah dari dompet</button>
-                  <button disabled={asset.balance <= 0} onClick={() => setAssetTransfer({ asset, type: "WITHDRAW" })} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-800 dark:text-slate-200"><ArrowDownLeft size={14}/> Tarik ke dompet</button>
-                </div>
-                {asset.transfers.length > 0 && <ul className="mt-3 space-y-1.5 text-xs text-slate-500">
-                  {asset.transfers.slice(0, 3).map((transfer) => <li key={transfer.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
-                    <span>{transfer.type === "DEPOSIT" ? "Dari dompet" : "Ke dompet"} · {formatAppDate(transfer.createdAt, { dateStyle: "medium" })}{transfer.notes ? ` · ${transfer.notes}` : ""}</span>
-                    <span className="font-bold text-slate-700 dark:text-slate-200">{showBalance ? formatRupiah(transfer.amount) : "••••"}</span>
-                  </li>)}
-                </ul>}
-              </article>)}
-            </div> : <div className="mt-4 rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
-              <p className="text-sm font-bold">Belum ada aset</p>
-              <p className="mt-1 text-xs text-slate-500">Tambahkan aset, lalu pindahkan dana dari dompet untuk mulai mencatat nilainya.</p>
-            </div>}
-          </section>
-
-          <section className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Link href="/kredit" className="group flex items-center justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900">
-              <span className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950"><ArrowDownLeft size={18}/></span><span><b className="block">Utang & Piutang</b><small className="text-slate-400">Kelola tagihan</small></span></span><ChevronRight className="text-blue-400"/>
-            </Link>
-            <Link href="/tabungan" className="group flex items-center justify-between overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900">
-              <span className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-sky-50 text-sky-600 dark:bg-sky-950"><span className="text-lg">◈</span></span><span><b className="block">Target Tabungan</b><small className="text-slate-400">{data.prioritySaving?.name ?? "Mulai menabung"}</small></span></span><ChevronRight className="text-blue-400"/>
-            </Link>
-          </section>
-
-          <section className="mt-6">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div className="flex flex-1 gap-1 rounded-full border border-blue-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-                {periods.map(([value, label]) => <button key={value} onClick={() => setPeriod(value)} className={`flex-1 rounded-full px-2 py-2 text-xs font-extrabold transition sm:text-sm ${period === value ? "bg-blue-600 text-white shadow" : "text-slate-500 hover:bg-blue-50 dark:hover:bg-slate-800"}`}>{label}</button>)}
-              </div>
-              <span className="hidden rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-600 sm:inline">Ringkasan</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setActiveDetail("INCOME")} className="glass-color-card glass-tint-violet rounded-3xl bg-blue-600 p-4 text-left text-white shadow-md shadow-blue-600/15 transition hover:-translate-y-0.5 sm:p-5">
-                <span className="flex items-center justify-between"><span className="text-xs font-black uppercase tracking-widest text-blue-100">Pemasukan</span><ArrowUpRight className="rounded-full bg-white/15 p-1" size={30}/></span>
-                <span className="mt-6 block text-xl font-black sm:text-2xl">{formatRupiah(data.totalIncome)}</span><span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold">Lihat detail <ChevronRight className="ml-1" size={14}/></span>
-              </button>
-              <button onClick={() => setActiveDetail("EXPENSE")} className="glass-color-card glass-tint-teal rounded-3xl bg-sky-100 p-4 text-left text-blue-900 shadow-sm transition hover:-translate-y-0.5 dark:bg-blue-950 dark:text-blue-100 sm:p-5">
-                <span className="flex items-center justify-between"><span className="text-xs font-black uppercase tracking-widest text-blue-500">Pengeluaran</span><ArrowDownLeft className="rounded-full bg-blue-600 p-1 text-white" size={30}/></span>
-                <span className="mt-6 block text-xl font-black sm:text-2xl">{formatRupiah(data.totalExpense)}</span><span className="mt-3 inline-flex rounded-full bg-blue-600/10 px-3 py-1 text-[11px] font-bold text-blue-700 dark:text-blue-200">Lihat detail <ChevronRight className="ml-1" size={14}/></span>
-              </button>
-            </div>
-          </section>
-
-          {data.prioritySaving && <Link href="/tabungan" className="mt-5 block rounded-2xl border border-blue-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between"><span className="text-sm font-bold">Target utama · {data.prioritySaving.name}</span><span className="text-xs font-extrabold text-blue-600">{Math.round(data.prioritySaving.currentAmount / data.prioritySaving.targetAmount * 100)}%</span></div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-blue-50 dark:bg-slate-800"><div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, data.prioritySaving.currentAmount / data.prioritySaving.targetAmount * 100)}%` }}/></div>
-          </Link>}
-
-          <section className="mt-7">
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black">Riwayat Transaksi</h2><button onClick={() => setQuickOpen(true)} className="hidden items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white sm:flex"><Plus size={17}/> Catat uang</button></div>
-            {!visibleTransactions.length ? <div className="rounded-3xl border border-dashed border-blue-200 bg-white px-5 py-12 text-center dark:border-slate-700 dark:bg-slate-900"><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-500 dark:bg-blue-950"><FileDown/></div><p className="mt-3 font-bold">Belum ada catatan transaksi</p><p className="mt-1 text-sm text-slate-400">Transaksi yang dicatat akan langsung muncul di sini.</p><button onClick={() => setQuickOpen(true)} className="mt-4 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-bold text-white">Catat transaksi</button></div> :
-              groupedTransactions.map(([day, items]) => <div key={day} className="mb-4"><h3 className="mb-2 px-1 text-xs font-extrabold uppercase tracking-widest text-slate-400">{formatAppDate(day, { weekday: "long", day: "numeric", month: "long" })}</h3><div className="overflow-hidden rounded-2xl border border-blue-50 bg-white dark:border-slate-800 dark:bg-slate-900">
-                {items.map((item) => <button key={item.id} onClick={() => void openTransaction(item)} className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3.5 text-left last:border-0 dark:border-slate-800">
-                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${item.type === "INCOME" ? "bg-blue-50 text-blue-600 dark:bg-blue-950" : "bg-sky-50 text-sky-700 dark:bg-sky-950"}`}>{item.type === "INCOME" ? <ArrowDownLeft size={19}/> : <ArrowUpRight size={19}/>}</span>
-                  <span className="min-w-0 flex-1"><span className="flex items-center gap-2 font-bold">{item.category}{!item.isRead && <span className="h-2 w-2 rounded-full bg-blue-500"/>}</span><span className="block truncate text-xs text-slate-400">{item.description || "Tanpa catatan"}</span></span>
-                  <span className={`whitespace-nowrap text-sm font-extrabold ${item.type === "INCOME" ? "text-blue-600" : "text-slate-700 dark:text-slate-200"}`}>{item.type === "INCOME" ? "+" : "-"}{formatRupiah(item.amount)}</span>
-                </button>)}
-              </div></div>)}
-          </section>
-        </>
-      )}
       {quickOpen && <QuickSheet onClose={() => setQuickOpen(false)} onSelect={(value) => { setQuickOpen(false); setMode(value); }}/>}
       {mode && <RecordingModal mode={mode} onClose={() => setMode(null)} onSaved={() => { setMode(null); void load(); }}/>}
-      {activeDetail && <TransactionListModal type={activeDetail} transactions={data?.transactions ?? []} onClose={() => setActiveDetail(null)} onSelect={(item) => { setActiveDetail(null); void openTransaction(item); }}/>}
+      {activeDetail && <TransactionListModal type={activeDetail} periodLabel={periodLabel} transactions={data?.transactions ?? []} onClose={() => setActiveDetail(null)} onSelect={(item) => { setActiveDetail(null); void openTransaction(item); }}/>}
       {transaction && <TransactionModal item={transaction} onClose={() => setTransaction(null)} onChanged={() => { setTransaction(null); void load(); }}/>}
       {assetCreateOpen && <AssetCreateModal onClose={() => setAssetCreateOpen(false)} onSaved={() => { setAssetCreateOpen(false); void load(); }}/>}
       {assetTransfer && <AssetTransferModal asset={assetTransfer.asset} type={assetTransfer.type} walletBalance={data?.walletBalance ?? 0} onClose={() => setAssetTransfer(null)} onSaved={() => { setAssetTransfer(null); void load(); }}/>}
-    </main>
+    </Page>
+  );
+}
+
+function TypeIcon({ type }: { type: Transaction["type"] }) {
+  return type === "INCOME"
+    ? <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"><ArrowDownLeft size={18}/></span>
+    : <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300"><ArrowUpRight size={18}/></span>;
+}
+
+function FlowTile({ type, amount, loading, onClick }: { type: Transaction["type"]; amount: number; loading: boolean; onClick: () => void }) {
+  const income = type === "INCOME";
+  return (
+    <button type="button" onClick={onClick} className="group flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 p-4 text-left transition-colors hover:border-blue-300 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{income ? "Pemasukan" : "Pengeluaran"}</span>
+        <TypeIcon type={type}/>
+      </span>
+      {loading ? <Skeleton className="h-7 w-28"/> : <span className={`truncate text-lg font-black tabular-nums sm:text-2xl ${income ? "text-teal-700 dark:text-teal-300" : "text-slate-900 dark:text-white"}`}>{formatRupiah(amount)}</span>}
+      <span className="inline-flex items-center gap-0.5 text-xs font-bold text-blue-800 dark:text-blue-200">Lihat rincian<ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5"/></span>
+    </button>
   );
 }
 
@@ -334,6 +425,8 @@ function AssetCreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
     const query = providerSearch.trim().toLocaleLowerCase("id-ID");
     return query ? providers.filter((provider) => provider.name.toLocaleLowerCase("id-ID").includes(query)) : providers;
   }, [providerKind, providerSearch]);
+  const isOtherProvider = providerCode === "BANK_OTHER" || providerCode === "WALLET_OTHER";
+  const canSave = Boolean(name.trim()) && (!isAccountAsset || (providerCode && initialBalance.trim() !== ""));
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -361,29 +454,57 @@ function AssetCreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
     }
   }
 
-  return <Modal onClose={onClose}><form onSubmit={(event) => void save(event)} className="space-y-4 p-5">
-    <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black">Tambah aset</h2><p className="mt-1 text-sm text-slate-500">Rekening bank dan e-wallet dicatat sebagai saldo kekayaan terpisah dari dompet.</p></div><button type="button" onClick={onClose} aria-label="Tutup"><X/></button></div>
-    <label className="block text-sm font-bold">Jenis aset<select value={category} onChange={(event) => { const next = event.target.value as Asset["category"]; setCategory(next); setProviderCode(null); }} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"><option value="BANK_ACCOUNT">Rekening bank</option><option value="EWALLET">E-wallet</option><option value="DEPOSIT">Deposito</option><option value="INVESTMENT">Investasi</option><option value="GOLD">Emas</option><option value="OTHER">Lainnya</option></select></label>
-    {isAccountAsset && <div className="space-y-3">
-      <div>
-        <label className="block text-sm font-bold" htmlFor="asset-provider-search">Pilih {providerKind === "BANK" ? "bank" : "e-wallet"}</label>
-        <input id="asset-provider-search" value={providerSearch} onChange={(event) => setProviderSearch(event.target.value)} placeholder={`Cari ${providerKind === "BANK" ? "bank" : "e-wallet"}...`} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/>
-        <div role="group" aria-label={providerKind === "BANK" ? "Pilihan bank" : "Pilihan e-wallet"} className="mt-2 grid max-h-52 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
-          {filteredProviders.map((provider) => <button key={provider.code} type="button" aria-label={`Pilih ${provider.name}`} aria-pressed={providerCode === provider.code} onPointerDown={() => setProviderCode(provider.code)} onClick={() => setProviderCode(provider.code)} className={`touch-manipulation flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${providerCode === provider.code ? "border-blue-600 bg-blue-50 dark:bg-blue-950" : "border-blue-100 bg-white hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"}`}>
-            <ProviderMark providerCode={provider.code} name={provider.name} large/>
-            <span className="truncate text-xs font-bold">{provider.name}</span>
-          </button>)}
-          {!filteredProviders.length && <p className="col-span-full py-3 text-center text-sm text-slate-500">Penyedia tidak ditemukan.</p>}
-        </div>
-      </div>
-      <label className="block text-sm font-bold">{providerCode === "BANK_OTHER" || providerCode === "WALLET_OTHER" ? "Nama bank/e-wallet" : "Nama rekening/e-wallet"}<input autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder={providerCode === "BANK_OTHER" || providerCode === "WALLET_OTHER" ? "Contoh: Penyedia lainnya" : "Contoh: Akun utama"} className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
-      <label className="block text-sm font-bold">Saldo saat ini<input required type="number" min="0" max="9999999999999.99" step="0.01" value={initialBalance} onChange={(event) => setInitialBalance(event.target.value)} placeholder="0" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
-      <p className="text-xs leading-5 text-slate-500">Masukkan saldo yang belum tercatat di dompet. Saldo awal tidak membuat transaksi atau mengubah saldo dompet. Tanda inisial membantu membedakan bank dan e-wallet.</p>
-    </div>}
-    {!isAccountAsset && <label className="block text-sm font-bold">Nama aset<input autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Emas atau deposito" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>}
-    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-    <div className="grid grid-cols-2 gap-3"><button type="button" onClick={onClose} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy || !name.trim() || (isAccountAsset && (!providerCode || initialBalance.trim() === ""))} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy ? "Menyimpan…" : "Tambah aset"}</button></div>
-  </form></Modal>;
+  return (
+    <Modal
+      title="Tambah aset"
+      description="Rekening bank dan e-wallet dicatat terpisah dari saldo dompet."
+      onClose={onClose}
+      footer={<>
+        <button type="button" onClick={onClose} className={buttonClass("secondary")}>Batal</button>
+        <button type="submit" form="asset-create-form" disabled={busy || !canSave} className={buttonClass("primary")}>{busy ? "Menyimpan…" : "Tambah aset"}</button>
+      </>}
+    >
+      <form id="asset-create-form" onSubmit={(event) => void save(event)} className="space-y-4">
+        <Field label="Jenis aset">
+          <select value={category} onChange={(event) => { setCategory(event.target.value as Asset["category"]); setProviderCode(null); }} className={fieldClass}>
+            <option value="BANK_ACCOUNT">Rekening bank</option>
+            <option value="EWALLET">E-wallet</option>
+            <option value="DEPOSIT">Deposito</option>
+            <option value="INVESTMENT">Investasi</option>
+            <option value="GOLD">Emas</option>
+            <option value="OTHER">Lainnya</option>
+          </select>
+        </Field>
+        {isAccountAsset && <>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="asset-provider-search">Pilih {providerKind === "BANK" ? "bank" : "e-wallet"}</label>
+            <input id="asset-provider-search" value={providerSearch} onChange={(event) => setProviderSearch(event.target.value)} placeholder={`Cari ${providerKind === "BANK" ? "bank" : "e-wallet"}...`} className={fieldClass}/>
+            <div role="group" aria-label={providerKind === "BANK" ? "Pilihan bank" : "Pilihan e-wallet"} className="mt-2 grid max-h-52 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+              {filteredProviders.map((provider) => (
+                <button key={provider.code} type="button" aria-label={`Pilih ${provider.name}`} aria-pressed={providerCode === provider.code} onPointerDown={() => setProviderCode(provider.code)} onClick={() => setProviderCode(provider.code)} className={`flex min-w-0 touch-manipulation items-center gap-2 rounded-xl border p-2 text-left transition-colors ${providerCode === provider.code ? "border-blue-700 bg-blue-50 dark:border-blue-300 dark:bg-white/10" : "border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"}`}>
+                  <ProviderMark providerCode={provider.code} name={provider.name} large/>
+                  <span className="truncate text-xs font-bold">{provider.name}</span>
+                </button>
+              ))}
+              {!filteredProviders.length && <p className="col-span-full py-3 text-center text-sm text-slate-500">Penyedia tidak ditemukan.</p>}
+            </div>
+          </div>
+          <Field label={isOtherProvider ? "Nama bank/e-wallet" : "Nama rekening/e-wallet"}>
+            <input required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder={isOtherProvider ? "Contoh: Penyedia lainnya" : "Contoh: Akun utama"} className={fieldClass}/>
+          </Field>
+          <Field label="Saldo saat ini" hint="Saldo awal tidak membuat transaksi dan tidak mengubah saldo dompet.">
+            <input required type="number" min="0" max="9999999999999.99" step="0.01" value={initialBalance} onChange={(event) => setInitialBalance(event.target.value)} placeholder="0" className={fieldClass}/>
+          </Field>
+        </>}
+        {!isAccountAsset && (
+          <Field label="Nama aset">
+            <input autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Emas atau deposito" className={fieldClass}/>
+          </Field>
+        )}
+        {error && <Alert tone="error">{error}</Alert>}
+      </form>
+    </Modal>
+  );
 }
 
 function AssetTransferModal({ asset, type, walletBalance, onClose, onSaved }: { asset: Asset; type: AssetTransfer["type"]; walletBalance: number; onClose: () => void; onSaved: () => void }) {
@@ -414,29 +535,73 @@ function AssetTransferModal({ asset, type, walletBalance, onClose, onSaved }: { 
     }
   }
 
-  return <Modal onClose={onClose}><form onSubmit={(event) => void save(event)} className="space-y-4 p-5">
-    <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-black">{isDeposit ? "Pindah ke aset" : "Tarik ke dompet"}</h2><p className="mt-1 text-sm text-slate-500">{asset.name}</p></div><button type="button" onClick={onClose} aria-label="Tutup"><X/></button></div>
-    <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950 dark:text-blue-200">{isDeposit ? `Saldo dompet tersedia ${formatRupiah(walletBalance)}.` : `Saldo aset tersedia ${formatRupiah(asset.balance)}.`} Total kekayaan tetap sama.</p>
-    <label className="block text-sm font-bold">Nominal<input autoFocus required type="number" min="0.01" max={maxAmount} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-2 w-full rounded-xl border border-blue-100 p-3 text-lg font-bold dark:border-slate-700 dark:bg-slate-950"/></label>
-    <div className="-mt-2 flex justify-end"><button type="button" disabled={maxAmount <= 0} onClick={() => setAmount(String(maxAmount))} className="rounded-full bg-blue-100 px-3 py-1.5 text-xs font-black text-blue-700 disabled:opacity-50 dark:bg-blue-950 dark:text-blue-200">Gunakan semua</button></div>
-    <label className="block text-sm font-bold">Catatan (opsional)<input maxLength={200} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Contoh: beli emas" className="mt-2 w-full rounded-xl border border-blue-100 p-3 dark:border-slate-700 dark:bg-slate-950"/></label>
-    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-    <div className="grid grid-cols-2 gap-3"><button type="button" onClick={onClose} className="rounded-xl bg-slate-100 py-3 font-bold dark:bg-slate-800">Batal</button><button disabled={busy || Number(amount) <= 0 || Number(amount) > maxAmount} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">{busy ? "Memproses…" : "Konfirmasi transfer"}</button></div>
-  </form></Modal>;
+  return (
+    <Modal
+      title={isDeposit ? "Pindah dana ke aset" : "Tarik ke dompet"}
+      description={asset.name}
+      onClose={onClose}
+      footer={<>
+        <button type="button" onClick={onClose} className={buttonClass("secondary")}>Batal</button>
+        <button type="submit" form="asset-transfer-form" disabled={busy || Number(amount) <= 0 || Number(amount) > maxAmount} className={buttonClass("primary")}>{busy ? "Memproses…" : "Konfirmasi"}</button>
+      </>}
+    >
+      <form id="asset-transfer-form" onSubmit={(event) => void save(event)} className="space-y-4">
+        <Alert tone="info">{isDeposit ? `Saldo dompet tersedia ${formatRupiah(walletBalance)}.` : `Saldo aset tersedia ${formatRupiah(asset.balance)}.`} Total kekayaan tetap sama.</Alert>
+        <Field label={<span className="flex items-center justify-between">Nominal<button type="button" disabled={maxAmount <= 0} onClick={() => setAmount(String(maxAmount))} className="text-xs font-bold text-blue-800 hover:underline disabled:opacity-50 dark:text-blue-200">Gunakan semua</button></span>}>
+          <input autoFocus required type="number" min="0.01" max={maxAmount} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className={`${fieldClass} text-lg font-bold`}/>
+        </Field>
+        <Field label="Catatan (opsional)">
+          <input maxLength={200} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Contoh: beli emas" className={fieldClass}/>
+        </Field>
+        {error && <Alert tone="error">{error}</Alert>}
+      </form>
+    </Modal>
+  );
 }
 
 function QuickSheet({ onClose, onSelect }: { onClose: () => void; onSelect: (value: "manual" | "dyna" | "ocr") => void }) {
   const options = [
-    { value: "manual" as const, label: "Catat Manual", description: "Pemasukan atau pengeluaran", icon: Plus },
-    { value: "dyna" as const, label: "Dyna AI", description: "Catat dengan bahasa natural", icon: Bot },
-    { value: "ocr" as const, label: "Scan Struk", description: "Foto struk dan baca otomatis", icon: Camera },
+    { value: "manual" as const, label: "Catat manual", description: "Isi pemasukan atau pengeluaran sendiri", icon: Plus },
+    { value: "dyna" as const, label: "Tulis ke Dyna", description: "Contoh: “makan siang 25rb”", icon: Bot },
+    { value: "ocr" as const, label: "Scan struk", description: "Foto struk, Dyna membacanya", icon: Camera },
   ];
-  return <div className="fixed inset-0 z-50 bg-slate-950/40" onMouseDown={onClose}><section onMouseDown={(event) => event.stopPropagation()} className="absolute inset-x-0 bottom-0 rounded-t-[2rem] bg-white p-5 dark:bg-slate-900 sm:inset-x-auto sm:bottom-8 sm:left-1/2 sm:w-[min(100%-2rem,30rem)] sm:-translate-x-1/2 sm:rounded-[2rem]"><div className="mb-4 flex items-center justify-between"><h2 className="font-black">Pilih Menu Transaksi</h2><button onClick={onClose} aria-label="Tutup"><X/></button></div>{options.map(({ value, label, description, icon: Icon }) => <button key={value} onClick={() => onSelect(value)} className="flex w-full items-center gap-3 rounded-2xl p-3 text-left hover:bg-blue-50 dark:hover:bg-slate-800"><span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Icon/></span><span><b className="block">{label}</b><small className="text-slate-400">{description}</small></span><ChevronRight className="ml-auto text-blue-400"/></button>)}</section></div>;
+  return (
+    <Modal title="Catat transaksi" description="Pilih cara yang paling praktis." onClose={onClose}>
+      <div className="-mx-2 space-y-1">
+        {options.map(({ value, label, description, icon: Icon }) => (
+          <button key={value} type="button" onClick={() => onSelect(value)} className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors hover:bg-slate-50 dark:hover:bg-white/5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-800 dark:bg-white/10 dark:text-blue-200"><Icon size={20}/></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{label}</span><span className="block text-xs text-slate-500 dark:text-slate-400">{description}</span></span>
+            <ChevronRight size={18} className="shrink-0 text-slate-400"/>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
 }
 
-function TransactionListModal({ type, transactions, onClose, onSelect }: { type: "INCOME" | "EXPENSE"; transactions: Transaction[]; onClose: () => void; onSelect: (item: Transaction) => void }) {
+function TransactionListModal({ type, periodLabel, transactions, onClose, onSelect }: { type: "INCOME" | "EXPENSE"; periodLabel: string; transactions: Transaction[]; onClose: () => void; onSelect: (item: Transaction) => void }) {
   const items = transactions.filter((item) => item.type === type);
-  return <Modal onClose={onClose}><div className="border-b border-slate-100 p-5 dark:border-slate-800"><h2 className="text-xl font-black">{type === "INCOME" ? "Detail Pemasukan" : "Detail Pengeluaran"}</h2><p className="mt-1 text-sm text-slate-400">Periode terpilih</p></div>{items.length ? items.map((item) => <button key={item.id} onClick={() => onSelect(item)} className="flex w-full items-center gap-3 border-b px-5 py-4 text-left dark:border-slate-800"><span className="min-w-0 flex-1"><b className="block">{item.category}</b><small className="text-slate-400">{formatAppDate(item.date, { dateStyle: "short" })} · {item.description}</small></span><b className="text-blue-700">{formatRupiah(item.amount)}</b></button>) : <div className="px-5 py-16 text-center text-slate-500">Belum ada catatan {type === "INCOME" ? "pemasukan" : "pengeluaran"}.</div>}</Modal>;
+  const total = items.reduce((sum, item) => sum + item.amount, 0);
+  return (
+    <Modal title={type === "INCOME" ? "Rincian pemasukan" : "Rincian pengeluaran"} description={`${items.length} transaksi ${periodLabel} · ${formatRupiah(total)}`} onClose={onClose}>
+      {items.length ? (
+        <ul className="-mx-5 divide-y divide-slate-100 dark:divide-white/5 sm:-mx-6">
+          {items.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => onSelect(item)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-slate-50 dark:hover:bg-white/5 sm:px-6">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">{item.category}</span>
+                  <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{formatAppDate(item.date, { dateStyle: "medium" })}{item.description ? ` · ${item.description}` : ""}</span>
+                </span>
+                <span className="text-sm font-extrabold tabular-nums">{formatRupiah(item.amount)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <EmptyState title={`Belum ada ${type === "INCOME" ? "pemasukan" : "pengeluaran"}`} description="Coba pilih periode lain."/>}
+    </Modal>
+  );
 }
 
 function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onClose: () => void; onChanged: () => void }) {
@@ -487,33 +652,40 @@ function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onC
     if (!response.ok) { setError(result.error || "Transaksi belum bisa dihapus. Coba lagi."); setBusy(false); return; }
     onChanged();
   }
-  return <Modal onClose={onClose}><div className="p-5">
-    <div className="flex items-start justify-between">
-      <div><p className="text-sm font-bold text-blue-600">{type === "INCOME" ? "PEMASUKAN" : "PENGELUARAN"}</p><h2 className="mt-1 text-xl font-black">{editing ? "Edit transaksi" : category}</h2></div>
-      <button onClick={onClose} aria-label="Tutup"><X/></button>
-    </div>
-    {editing ? <div className="mt-4 grid grid-cols-2 gap-3">
-      <label className="text-xs font-bold text-slate-500">Tipe<select value={type} onChange={(event) => setType(event.target.value as Transaction["type"])} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></label>
-      <label className="text-xs font-bold text-slate-500">Nominal<input type="number" min="1" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-      <label className="col-span-2 text-xs font-bold text-slate-500">Kategori<input value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-      <label className="col-span-2 text-xs font-bold text-slate-500">Tanggal<input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-      <label className="col-span-2 text-xs font-bold text-slate-500">Catatan<input value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full rounded-xl border p-2.5 text-sm text-slate-800 dark:bg-slate-900 dark:text-white"/></label>
-    </div> : <>
-      <p className="mt-5 text-3xl font-black">{formatRupiah(item.amount)}</p>
-      <p className="mt-2 text-sm text-slate-500">{formatAppDate(item.date, { dateStyle: "medium", timeStyle: "short" })}</p>
-      <p className="mt-4 rounded-2xl bg-blue-50 p-4 text-sm dark:bg-slate-800">{item.description || "Tidak ada catatan tambahan."}</p>
-      {!canEdit && <p className="mt-3 text-xs text-slate-500">{item.source === "ASSET" ? "Transfer aset dikelola dari bagian Aset." : "Catatan yang terhubung ke tabungan atau kredit dikelola dari menu terkait."}</p>}
-    </>}
-    {error&&<p className="mt-3 text-sm text-red-600">{error}</p>}
-    {item.source === "ASSET" && !editing ? <button onClick={onClose} className="mt-5 w-full rounded-xl border border-blue-100 py-3 font-bold text-blue-700">Tutup</button> : <div className="mt-5 grid grid-cols-2 gap-3">
-      <button onClick={editing ? cancelEditing : onClose} className="rounded-xl border border-blue-100 py-3 font-bold text-blue-700">{editing ? "Batal" : "Tutup"}</button>
-      {editing
-        ? <button disabled={busy || !category.trim() || Number(amount) <= 0 || !date} onClick={() => void save()} className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50"><Save size={16}/>{busy ? "Menyimpan…" : "Simpan perubahan"}</button>
-        : <div className={`grid ${canEdit ? "grid-cols-2" : "grid-cols-1"} gap-2`}>{canEdit && <button disabled={busy} onClick={() => setEditing(true)} className="flex items-center justify-center gap-1 rounded-xl bg-blue-50 py-3 text-sm font-bold text-blue-700 disabled:opacity-50"><Pencil size={15}/>Edit</button>}<button disabled={busy} onClick={() => void remove()} className="rounded-xl bg-red-50 py-3 font-bold text-red-600 disabled:opacity-50">Hapus</button></div>}
-    </div>}
-  </div></Modal>;
-}
 
-function Modal({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/50 p-4" onMouseDown={onClose}><section onMouseDown={(event) => event.stopPropagation()} className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[2rem] bg-white shadow-2xl dark:bg-slate-900">{children}</section></div>;
+  const footer = editing ? <>
+    <button type="button" onClick={cancelEditing} className={buttonClass("secondary")}>Batal</button>
+    <button type="button" disabled={busy || !category.trim() || Number(amount) <= 0 || !date} onClick={() => void save()} className={buttonClass("primary")}><Save size={16}/>{busy ? "Menyimpan…" : "Simpan perubahan"}</button>
+  </> : <>
+    {item.source !== "ASSET" && <button type="button" disabled={busy} onClick={() => void remove()} className={buttonClass("ghost", "md", "mr-auto text-red-600 dark:text-red-300")}><Trash2 size={16}/>Hapus</button>}
+    {canEdit && <button type="button" disabled={busy} onClick={() => setEditing(true)} className={buttonClass("secondary")}><Pencil size={15}/>Edit</button>}
+    <button type="button" onClick={onClose} className={buttonClass("primary")}>Tutup</button>
+  </>;
+
+  return (
+    <Modal
+      title={editing ? "Edit transaksi" : item.category}
+      description={type === "INCOME" ? "Pemasukan" : "Pengeluaran"}
+      onClose={onClose}
+      footer={footer}
+    >
+      {editing ? (
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Tipe"><select value={type} onChange={(event) => setType(event.target.value as Transaction["type"])} className={fieldClass}><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></Field>
+          <Field label="Nominal"><input type="number" min="1" value={amount} onChange={(event) => setAmount(event.target.value)} className={fieldClass}/></Field>
+          <Field label="Kategori" className="col-span-2"><input value={category} onChange={(event) => setCategory(event.target.value)} className={fieldClass}/></Field>
+          <Field label="Tanggal" className="col-span-2"><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass}/></Field>
+          <Field label="Catatan" className="col-span-2"><input value={description} onChange={(event) => setDescription(event.target.value)} className={fieldClass}/></Field>
+        </div>
+      ) : (
+        <div>
+          <p className={`text-3xl font-black tabular-nums ${item.type === "INCOME" ? "text-teal-700 dark:text-teal-300" : ""}`}>{item.type === "INCOME" ? "+" : "−"}{formatRupiah(item.amount)}</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{formatAppDate(item.date, { dateStyle: "full", timeStyle: "short" })}</p>
+          <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm leading-6 dark:bg-white/5">{item.description || "Tidak ada catatan tambahan."}</p>
+          {!canEdit && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{item.source === "ASSET" ? "Transfer aset dikelola dari bagian Aset." : "Catatan yang terhubung ke tabungan atau kredit dikelola dari menu terkait."}</p>}
+        </div>
+      )}
+      {error && <Alert tone="error" className="mt-4">{error}</Alert>}
+    </Modal>
+  );
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { CreditCard } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CreditCard, MessageCircle, Plus, Scale, Users } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { formatAppDate } from "@/lib/datetime";
+import {
+  Alert, Badge, Card, EmptyState, Field, Modal, Page, PageHeader, Progress, Segmented, StatTile, Switch, buttonClass, fieldClass,
+} from "@/components/ui";
 
 type Payment = { id: string; amount: number; paidAt: string; notes?: string | null };
 type Credit = {
@@ -70,6 +72,7 @@ export default function KreditPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Tagihan belum tersimpan. Coba lagi.");
       setOpen(false);
+      setSplitBill(false);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Tagihan belum tersimpan. Coba lagi.");
@@ -103,74 +106,151 @@ export default function KreditPage() {
   const receivable = items.filter((item) => item.type === "RECEIVABLE").reduce((sum, item) => sum + item.totalAmount - item.paidAmount, 0);
   const debt = items.filter((item) => item.type === "DEBT").reduce((sum, item) => sum + item.totalAmount - item.paidAmount, 0);
   const filtered = tab === "SPLIT" ? items.filter((item) => item.isSplitBill) : items.filter((item) => item.type === tab);
+  const counts = {
+    RECEIVABLE: items.filter((item) => item.type === "RECEIVABLE").length,
+    DEBT: items.filter((item) => item.type === "DEBT").length,
+    SPLIT: items.filter((item) => item.isSplitBill).length,
+  };
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl bg-blue-50/60 p-4 pb-24 dark:bg-slate-950 sm:p-6">
-      <Link href="/dompet" className="text-sm font-semibold text-blue-700">← Dashboard</Link>
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <div><p className="text-sm font-semibold text-blue-600">Kelola tagihan</p><h1 className="text-2xl font-black">Utang & Piutang</h1></div>
-        <button onClick={() => setOpen(true)} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm">+ Tambah</button>
-      </div>
-      {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <section className="mt-6 grid gap-3 sm:grid-cols-3">
-        <Card title="Saldo bersih" value={formatRupiah(receivable - debt)} />
-        <Card title="Piutang belum lunas" value={formatRupiah(receivable)} />
-        <Card title="Utang belum lunas" value={formatRupiah(debt)} />
-      </section>
-      <div className="mt-6 flex gap-2 overflow-x-auto">
-        {([["RECEIVABLE", "Piutang"], ["DEBT", "Utang"], ["SPLIT", "Bagi tagihan"]] as const).map(([value, label]) => (
-          <button key={value} onClick={() => setTab(value)} className={`shrink-0 rounded-xl px-4 py-2 text-sm font-bold ${tab === value ? "bg-blue-600 text-white" : "bg-white text-slate-600 ring-1 ring-blue-100 dark:bg-slate-900 dark:text-slate-300"}`}>{label}</button>
-        ))}
-      </div>
-      <div className="mt-4 space-y-3">
-        {filtered.length ? filtered.map((item) => {
-          const remaining = item.totalAmount - item.paidAmount;
-          const phone = item.personWa?.replace(/\D/g, "").replace(/^0/, "62");
-          const reminder = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hai ${item.personName}, mengingatkan tagihan ${item.title} sebesar ${formatRupiah(remaining)}. Terima kasih!`)}` : "";
-          return <article key={item.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800">
-            <div className="flex items-start justify-between gap-3">
-              <div><div className="flex flex-wrap items-center gap-2"><h2 className="font-bold">{item.title}</h2>{item.isSplitBill && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700">Split bill</span>}</div><p className="mt-1 text-sm text-slate-500">{item.personName} · jatuh tempo {formatAppDate(item.dueDate, { dateStyle: "medium" })}</p></div>
-              <strong className="shrink-0 text-right text-blue-700">{formatRupiah(remaining)}<span className="block text-xs font-medium text-slate-400">{item.status === "PAID" ? "Lunas" : item.paidAmount ? "Sebagian dibayar" : "Belum dibayar"}</span></strong>
-            </div>
-            {item.totalAmount > 0 && <div className="mt-3 h-2 overflow-hidden rounded-full bg-blue-50"><div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(100, item.paidAmount / item.totalAmount * 100)}%` }}/></div>}
-            <p className="mt-1 text-xs text-slate-500">Terbayar {formatRupiah(item.paidAmount)} dari {formatRupiah(item.totalAmount)}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {remaining > 0 && <button onClick={() => setPaymentId(paymentId === item.id ? null : item.id)} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white">Catat cicilan</button>}
-              {reminder && item.type === "RECEIVABLE" && remaining > 0 && <a href={reminder} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-bold text-sky-700">Ingatkan WhatsApp</a>}
-            </div>
-            {paymentId === item.id && <form onSubmit={(event) => void addPayment(event, item)} className="mt-3 grid gap-2 rounded-xl bg-blue-50 p-3 sm:grid-cols-[1fr_1fr_auto] dark:bg-slate-800">
-              <input name="amount" type="number" min="1" max={remaining} step="0.01" required placeholder="Nominal cicilan" className="min-w-0 rounded-lg border border-blue-100 bg-white p-2 text-sm dark:bg-slate-900"/>
-              <input name="notes" placeholder="Catatan (opsional)" className="min-w-0 rounded-lg border border-blue-100 bg-white p-2 text-sm dark:bg-slate-900"/>
-              <button disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Simpan</button>
-            </form>}
-            {!!item.payments?.length && <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-blue-700">Riwayat cicilan ({item.payments.length})</summary><ul className="mt-2 space-y-1 text-slate-500">{item.payments.map((payment) => <li key={payment.id} className="flex justify-between gap-2"><span>{formatAppDate(payment.paidAt, { dateStyle: "medium" })}{payment.notes ? ` · ${payment.notes}` : ""}</span><b>{formatRupiah(payment.amount)}</b></li>)}</ul></details>}
-          </article>;
-        }) : <div className="rounded-2xl border border-dashed border-blue-200 bg-white px-5 py-10 text-center dark:border-slate-700 dark:bg-slate-900">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300"><CreditCard size={22}/></span>
-          <h2 className="mt-3 font-extrabold text-slate-800 dark:text-slate-100">Belum ada data di sini</h2>
-          <p className="mt-1 text-sm text-slate-500">Tambahkan utang, piutang, atau bagi tagihan bersama teman.</p>
-          <button onClick={() => setOpen(true)} className="mt-4 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white">Tambah tagihan</button>
-        </div>}
-      </div>
-      {open && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4"><form onSubmit={(event) => void create(event)} className="my-auto w-full max-w-lg space-y-3 rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900">
-        <h2 className="text-lg font-black">Tambah utang, piutang, atau split bill</h2>
-        <label className="block text-sm font-semibold">Jenis
-          <select name="type" value={creditType} onChange={(event) => setCreditType(event.target.value as "RECEIVABLE" | "DEBT")} className="mt-1 w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"><option value="RECEIVABLE">Piutang (orang berutang ke saya)</option><option value="DEBT">Utang (saya berutang)</option></select>
-        </label>
-        <input name="title" required placeholder="Judul tagihan" className="w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"/>
-        {!splitBill && <input name="personName" required placeholder="Nama orang" className="w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"/>}
-        {!splitBill && <input name="personWa" placeholder="Nomor WhatsApp (opsional)" className="w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"/>}
-        <input name="totalAmount" required min="1" step="0.01" type="number" placeholder="Nominal (total untuk split bill)" className="w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"/>
-        <input name="dueDate" required type="date" className="w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"/>
-        <label className="flex items-center gap-2 text-sm font-semibold"><input name="isSplitBill" type="checkbox" checked={splitBill} onChange={(event) => { setSplitBill(event.target.checked); if (event.target.checked) setCreditType("RECEIVABLE"); }}/>Bagi tagihan rata ke teman-teman</label>
-        {splitBill && <><p className="text-xs text-slate-500">Total tagihan dibagi rata menjadi piutang untuk setiap teman.</p><input name="participants" required placeholder="Nama teman, pisahkan dengan koma" className="w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"/></>}
-        <textarea name="notes" placeholder="Catatan" className="w-full rounded-xl border border-blue-100 p-3 dark:bg-slate-950"/>
-        <div className="grid grid-cols-2 gap-3"><button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-blue-100 py-3">Batal</button><button disabled={busy} className="rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-50">Simpan</button></div>
-      </form></div>}
-    </main>
-  );
-}
+    <Page>
+      <PageHeader
+        eyebrow="Kredit"
+        title="Utang & piutang"
+        description="Catat siapa berutang ke siapa, cicilan, dan bagi tagihan bersama teman."
+        actions={<button type="button" onClick={() => setOpen(true)} className={buttonClass("primary")}><Plus size={18}/>Tambah tagihan</button>}
+      />
+      {error && <Alert tone="error" className="mb-5">{error}</Alert>}
 
-function Card({ title, value }: { title: string; value: string }) {
-  return <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800"><p className="text-sm text-slate-500">{title}</p><p className="mt-2 text-2xl font-black text-blue-700">{value}</p></div>;
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatTile label="Saldo bersih" value={formatRupiah(receivable - debt)} hint="Piutang dikurangi utang" icon={Scale} className="col-span-2 sm:col-span-1"/>
+        <StatTile label="Piutang belum lunas" value={formatRupiah(receivable)} icon={ArrowDownLeft} tone="income"/>
+        <StatTile label="Utang belum lunas" value={formatRupiah(debt)} icon={ArrowUpRight} tone="expense"/>
+      </div>
+
+      <Segmented
+        label="Jenis tagihan"
+        value={tab}
+        onChange={setTab}
+        className="mb-4 mt-7 sm:max-w-md"
+        options={[
+          { value: "RECEIVABLE", label: "Piutang", count: counts.RECEIVABLE },
+          { value: "DEBT", label: "Utang", count: counts.DEBT },
+          { value: "SPLIT", label: "Bagi tagihan", count: counts.SPLIT },
+        ]}
+      />
+
+      {filtered.length ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {filtered.map((item) => {
+            const remaining = item.totalAmount - item.paidAmount;
+            const paidPercent = item.totalAmount > 0 ? item.paidAmount / item.totalAmount * 100 : 0;
+            const phone = item.personWa?.replace(/\D/g, "").replace(/^0/, "62");
+            const reminder = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hai ${item.personName}, mengingatkan tagihan ${item.title} sebesar ${formatRupiah(remaining)}. Terima kasih!`)}` : "";
+            const status = item.status === "PAID" ? { label: "Lunas", tone: "success" as const } : item.paidAmount ? { label: "Sebagian dibayar", tone: "warning" as const } : { label: "Belum dibayar", tone: "muted" as const };
+            return (
+              <Card as="article" key={item.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone={status.tone}>{status.label}</Badge>
+                      {item.isSplitBill && <Badge><Users size={12}/>Split bill</Badge>}
+                    </div>
+                    <h2 className="mt-2 truncate text-base font-black">{item.title}</h2>
+                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{item.personName} · jatuh tempo {formatAppDate(item.dueDate, { dateStyle: "medium" })}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Sisa</p>
+                    <p className="text-lg font-black tabular-nums">{formatRupiah(remaining)}</p>
+                  </div>
+                </div>
+                <div className="mt-4"><Progress value={paidPercent} tone={paidPercent >= 100 ? "income" : "brand"} label={`Pembayaran ${item.title}`}/></div>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Terbayar {formatRupiah(item.paidAmount)} dari {formatRupiah(item.totalAmount)}</p>
+
+                {(remaining > 0 || item.payments?.length) ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {remaining > 0 && <button type="button" onClick={() => setPaymentId(paymentId === item.id ? null : item.id)} aria-expanded={paymentId === item.id} className={buttonClass(paymentId === item.id ? "secondary" : "primary", "sm")}>{paymentId === item.id ? "Batal" : "Catat cicilan"}</button>}
+                    {reminder && item.type === "RECEIVABLE" && remaining > 0 && <a href={reminder} target="_blank" rel="noreferrer" className={buttonClass("soft", "sm")}><MessageCircle size={14}/>Ingatkan via WhatsApp</a>}
+                  </div>
+                ) : null}
+
+                {paymentId === item.id && (
+                  <form onSubmit={(event) => void addPayment(event, item)} className="mt-3 grid grid-cols-1 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <Field label="Nominal"><input name="amount" type="number" min="1" max={remaining} step="0.01" required placeholder="0" className={`${fieldClass} bg-white`}/></Field>
+                    <Field label="Catatan"><input name="notes" placeholder="Opsional" className={`${fieldClass} bg-white`}/></Field>
+                    <button disabled={busy} className={buttonClass("primary")}>Simpan</button>
+                  </form>
+                )}
+
+                {!!item.payments?.length && (
+                  <details className="group mt-4 border-t border-slate-100 pt-3 dark:border-white/10">
+                    <summary className="cursor-pointer list-none text-sm font-bold text-blue-800 dark:text-blue-200">Riwayat cicilan ({item.payments.length})</summary>
+                    <ul className="mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+                      {item.payments.map((payment) => (
+                        <li key={payment.id} className="flex justify-between gap-3">
+                          <span className="min-w-0 truncate">{formatAppDate(payment.paidAt, { dateStyle: "medium" })}{payment.notes ? ` · ${payment.notes}` : ""}</span>
+                          <b className="shrink-0 tabular-nums">{formatRupiah(payment.amount)}</b>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          icon={CreditCard}
+          title={tab === "DEBT" ? "Tidak ada utang tercatat" : tab === "SPLIT" ? "Belum ada bagi tagihan" : "Tidak ada piutang tercatat"}
+          description="Tambahkan utang, piutang, atau bagi tagihan bersama teman."
+          action={<button type="button" onClick={() => setOpen(true)} className={buttonClass("primary")}><Plus size={17}/>Tambah tagihan</button>}
+          className="bg-white/60 dark:bg-transparent"
+        />
+      )}
+
+      {open && (
+        <Modal
+          title="Tambah tagihan"
+          description="Utang, piutang, atau bagi tagihan rata."
+          onClose={() => setOpen(false)}
+          footer={<>
+            <button type="button" onClick={() => setOpen(false)} className={buttonClass("secondary")}>Batal</button>
+            <button type="submit" form="credit-create-form" disabled={busy} className={buttonClass("primary")}>{busy ? "Menyimpan…" : "Simpan"}</button>
+          </>}
+        >
+          <form id="credit-create-form" onSubmit={(event) => void create(event)} className="space-y-4">
+            <Switch
+              checked={splitBill}
+              onChange={(checked) => { setSplitBill(checked); if (checked) setCreditType("RECEIVABLE"); }}
+              label="Bagi tagihan rata ke teman-teman"
+              description="Total dibagi rata menjadi piutang untuk setiap teman."
+            />
+            {!splitBill && (
+              <Field label="Jenis">
+                <select value={creditType} onChange={(event) => setCreditType(event.target.value as "RECEIVABLE" | "DEBT")} className={fieldClass}>
+                  <option value="RECEIVABLE">Piutang (orang berutang ke saya)</option>
+                  <option value="DEBT">Utang (saya berutang)</option>
+                </select>
+              </Field>
+            )}
+            <Field label="Judul tagihan"><input name="title" required placeholder="Contoh: Patungan makan malam" className={fieldClass}/></Field>
+            {splitBill ? (
+              <Field label="Nama teman" hint="Pisahkan dengan koma."><input name="participants" required placeholder="Andi, Budi, Citra" className={fieldClass}/></Field>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Nama orang"><input name="personName" required className={fieldClass}/></Field>
+                <Field label="WhatsApp (opsional)"><input name="personWa" type="tel" inputMode="tel" placeholder="08…" className={fieldClass}/></Field>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label={splitBill ? "Total tagihan (Rp)" : "Nominal (Rp)"}><input name="totalAmount" required min="1" step="0.01" type="number" placeholder="0" className={fieldClass}/></Field>
+              <Field label="Jatuh tempo"><input name="dueDate" required type="date" className={fieldClass}/></Field>
+            </div>
+            <Field label="Catatan (opsional)"><textarea name="notes" rows={2} className={fieldClass}/></Field>
+          </form>
+        </Modal>
+      )}
+    </Page>
+  );
 }

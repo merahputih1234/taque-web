@@ -56,7 +56,10 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
   const showDynaCompanion = !isPublicPage
     && gateState === "ready"
     && pathname !== "/"
-    && pathname !== "/chat";
+    && pathname !== "/chat"
+    && pathname !== "/dompet"
+    && pathname !== "/profil"
+    && !pathname.startsWith("/admin");
 
   useEffect(() => {
     if (isPublicPage) return;
@@ -116,7 +119,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
         ) : gateState === "ready" ? (
           <>
             <SiteAnnouncement />
-            <WibClock />
+            {isOnboardingPage && <WibClock />}
             {children}
           </>
         ) : gateState === "error" ? (

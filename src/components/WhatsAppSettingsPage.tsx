@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Megaphone, MessageCircle, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, Check, Megaphone, MessageCircle, RefreshCw, Save } from "lucide-react";
+import { Alert, Card, CardHeader, Field, Page, PageHeader, Skeleton, Switch, buttonClass, fieldClass } from "@/components/ui";
 
 type Settings = {
   dailyRecapsEnabled: boolean;
@@ -46,7 +47,7 @@ const BOT_CONNECTION_STATUS_PRESENTATION: Record<
   connected: {
     label: "Aktif",
     description: "Bot terhubung ke WhatsApp.",
-    dotClassName: "bg-emerald-500",
+    dotClassName: "bg-teal-500",
   },
   disconnected: {
     label: "Tidak aktif",
@@ -56,7 +57,7 @@ const BOT_CONNECTION_STATUS_PRESENTATION: Record<
   error: {
     label: "Error",
     description: "Status bot tidak dapat diperiksa. Coba periksa ulang.",
-    dotClassName: "bg-red-600 motion-safe:animate-pulse",
+    dotClassName: "bg-amber-500 motion-safe:animate-pulse",
   },
 };
 
@@ -82,33 +83,6 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error("Server mengembalikan respons kosong. Coba lagi.");
   }
   return result;
-}
-
-function ToggleOption({
-  checked,
-  title,
-  description,
-  onChange,
-}: {
-  checked: boolean;
-  title: string;
-  description: string;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className="flex items-start gap-3 rounded-xl border border-emerald-100 p-4 text-sm dark:border-slate-700">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-4 accent-emerald-700"
-      />
-      <span className="font-semibold">
-        {title}
-        <span className="mt-1 block text-xs font-normal leading-5 text-slate-500 dark:text-slate-400">{description}</span>
-      </span>
-    </label>
-  );
 }
 
 export default function WhatsAppSettingsPage() {
@@ -220,46 +194,35 @@ export default function WhatsAppSettingsPage() {
     }
   }
 
-  return (
-    <main className="mx-auto min-h-screen max-w-4xl space-y-6 px-4 py-6 pb-24 sm:px-7 md:px-10">
-      <header className="rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-800 p-6 text-white shadow-lg sm:p-8">
-        <Link href="/admin" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-3 py-1.5 text-sm font-bold text-emerald-50 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-          <ArrowLeft size={16} /> Kembali ke panel admin
-        </Link>
-        <h1 className="mt-5 text-3xl font-black sm:text-4xl">Pengaturan WhatsApp</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-100">
-          Kelola salam, pengingat, rekap, dan kiriman WhatsApp Channel. Perubahan jadwal bot diterapkan pada siklus berikutnya.
-        </p>
-      </header>
+  const status = BOT_CONNECTION_STATUS_PRESENTATION[botStatus];
 
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error}</p>}
-      {notice && <p role="status" className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"><Check size={17} />{notice}</p>}
-      {warning && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">{warning}</p>}
+  return (
+    <Page>
+      <PageHeader
+        back={<Link href="/admin" className="inline-flex items-center gap-1 font-bold text-blue-800 hover:underline dark:text-blue-200"><ArrowLeft size={14}/>Panel admin</Link>}
+        eyebrow="Admin"
+        title="Pengaturan WhatsApp"
+        description="Kelola salam, pengingat, rekap, dan kiriman WhatsApp Channel. Perubahan jadwal bot berlaku pada siklus berikutnya."
+      />
 
       <section
         role="status"
         aria-atomic="true"
         aria-live="polite"
-        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between"
+        aria-label="Status bot WhatsApp"
+        className="ui-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
       >
         <div className="flex min-w-0 items-center gap-3">
-          <span
-            aria-hidden="true"
-            className={`size-3 shrink-0 rounded-full ${BOT_CONNECTION_STATUS_PRESENTATION[botStatus].dotClassName}`}
-          />
+          <span className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-slate-50 dark:bg-white/5">
+            <span aria-hidden="true" className={`size-3 rounded-full ${status.dotClassName}`}/>
+          </span>
           <div className="min-w-0">
-            <p className="font-semibold text-slate-900 dark:text-slate-100">
-              Status bot WhatsApp: {BOT_CONNECTION_STATUS_PRESENTATION[botStatus].label}
-            </p>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              {BOT_CONNECTION_STATUS_PRESENTATION[botStatus].description}
-            </p>
+            <p className="text-sm font-bold">Bot WhatsApp: {status.label}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{status.description}</p>
           </div>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pembaruan otomatis setiap 15 detik.
-          </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-xs text-slate-500 dark:text-slate-400">Diperbarui otomatis tiap 15 detik</p>
           <button
             type="button"
             disabled={botStatus === "checking" || botStatusRefreshing}
@@ -267,154 +230,55 @@ export default function WhatsAppSettingsPage() {
               setBotStatusRefreshing(true);
               setBotStatusRefresh((current) => current + 1);
             }}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className={buttonClass("secondary", "sm")}
           >
-            <RefreshCw
-              aria-hidden="true"
-              size={16}
-              className={botStatusRefreshing ? "animate-spin" : ""}
-            />
+            <RefreshCw aria-hidden="true" size={14} className={botStatusRefreshing ? "animate-spin" : ""}/>
             {botStatusRefreshing ? "Memeriksa..." : "Periksa ulang"}
           </button>
         </div>
       </section>
 
-      {loading ? (
-        <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-950">Memuat pengaturan WhatsApp...</p>
-      ) : settings ? (
-        <form onSubmit={(event) => void saveSettings(event)} className="space-y-6">
-          <section aria-labelledby="automation-heading" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-emerald-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-7">
-            <div>
-              <h2 id="automation-heading" className="text-xl font-black">Pesan otomatis</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                Sakelar admin menjadi kendali utama. Preferensi dan jadwal rekap personal tetap mengikuti pilihan tiap pengguna di onboarding atau Profil.
-              </p>
-            </div>
-            <ToggleOption
-              checked={settings.welcomeEnabled}
-              onChange={(value) => updateSetting("welcomeEnabled", value)}
-              title="Salam pengguna baru"
-              description="Kirim salam setelah onboarding selesai dan nomor WhatsApp ditautkan."
-            />
-            <ToggleOption
-              checked={settings.dailyRecapsEnabled}
-              onChange={(value) => updateSetting("dailyRecapsEnabled", value)}
-              title="Rekap harian personal"
-              description="Izinkan rekap harian sesuai waktu dan pilihan tiap pengguna. Sakelar ini juga menjadi jeda global untuk rekap Channel."
-            />
-            <ToggleOption
-              checked={settings.creditRemindersEnabled}
-              onChange={(value) => updateSetting("creditRemindersEnabled", value)}
-              title="Pengingat utang/piutang"
-              description="Izinkan pengingat tagihan yang mendekati atau melewati tenggat untuk akun yang mengaktifkan pengingat."
-            />
-            <ToggleOption
-              checked={settings.recurringRemindersEnabled}
-              onChange={(value) => updateSetting("recurringRemindersEnabled", value)}
-              title="Pengingat tagihan rutin"
-              description="Kirim pengingat pengeluaran rutin sesuai tanggal dan pilihan pengingat pengguna."
-            />
-            <ToggleOption
-              checked={settings.weeklyRecapEnabled}
-              onChange={(value) => updateSetting("weeklyRecapEnabled", value)}
-              title="Rekap mingguan personal"
-              description="Kirim ringkasan mingguan kepada pengguna yang mengaktifkan rekap dan memiliki nomor WhatsApp."
-            />
-            <ToggleOption
-              checked={settings.targetRemindersEnabled}
-              onChange={(value) => updateSetting("targetRemindersEnabled", value)}
-              title="Pengingat target terlambat"
-              description="Dyna mengingatkan pengguna secara pribadi untuk memperbarui target yang melewati tenggat."
-            />
-            <ToggleOption
-              checked={settings.targetDailyRecapEnabled}
-              onChange={(value) => updateSetting("targetDailyRecapEnabled", value)}
-              title="Evaluasi target harian dari Dyna"
-              description="Kirim evaluasi target satu kali sehari pada waktu yang dipilih."
-            />
-            {settings.targetDailyRecapEnabled && (
-              <label className="block text-sm font-semibold">
-                Waktu evaluasi target (WIB)
-                <input
-                  type="time"
-                  value={settings.targetDailyRecapTime}
-                  onChange={(event) => updateSetting("targetDailyRecapTime", event.target.value)}
-                  required
-                  className="mt-1 w-full rounded-xl border border-emerald-100 bg-white p-3 font-normal dark:border-slate-700 dark:bg-slate-950"
-                />
-              </label>
-            )}
-            <ToggleOption
-              checked={settings.monthEndRecapEnabled}
-              onChange={(value) => updateSetting("monthEndRecapEnabled", value)}
-              title="Rekap target akhir bulan"
-              description="Kirim evaluasi akhir bulan secara pribadi setelah pukul 20.00 WIB."
-            />
-          </section>
+      {error && <Alert tone="error" className="mt-5">{error}</Alert>}
+      {warning && <Alert tone="warning" className="mt-5">{warning}</Alert>}
 
-          <section aria-labelledby="channel-heading" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-emerald-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-7">
-            <div className="flex items-start gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                <MessageCircle size={21} />
-              </span>
-              <div>
-                <h2 id="channel-heading" className="text-xl font-black">WhatsApp Channel</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                  Bot harus menjadi admin atau pemilik Channel. Promosi dan rekap memakai tautan Channel yang sama.
-                </p>
+      {loading ? (
+        <div className="mt-5 space-y-4"><Skeleton className="h-72"/><Skeleton className="h-56"/></div>
+      ) : settings ? (
+        <form onSubmit={(event) => void saveSettings(event)} className="mt-5 space-y-5">
+          <Card aria-labelledby="automation-heading">
+            <CardHeader
+              id="automation-heading"
+              icon={Bot}
+              title="Pesan otomatis"
+              description="Sakelar admin adalah kendali utama. Jadwal dan pilihan rekap tiap pengguna tetap mengikuti pengaturan di Profil mereka."
+            />
+            <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+              <Switch checked={settings.welcomeEnabled} onChange={(value) => updateSetting("welcomeEnabled", value)} label="Salam pengguna baru" description="Dikirim setelah onboarding selesai dan nomor WhatsApp ditautkan."/>
+              <Switch checked={settings.dailyRecapsEnabled} onChange={(value) => updateSetting("dailyRecapsEnabled", value)} label="Rekap harian personal" description="Sesuai jadwal tiap pengguna. Juga menjadi jeda global untuk rekap Channel."/>
+              <Switch checked={settings.weeklyRecapEnabled} onChange={(value) => updateSetting("weeklyRecapEnabled", value)} label="Rekap mingguan personal" description="Untuk pengguna yang mengaktifkan rekap dan punya nomor WhatsApp."/>
+              <Switch checked={settings.creditRemindersEnabled} onChange={(value) => updateSetting("creditRemindersEnabled", value)} label="Pengingat utang/piutang" description="Tagihan yang mendekati atau melewati tenggat."/>
+              <Switch checked={settings.recurringRemindersEnabled} onChange={(value) => updateSetting("recurringRemindersEnabled", value)} label="Pengingat tagihan rutin" description="Sesuai tanggal tagihan rutin yang dipilih pengguna."/>
+              <Switch checked={settings.targetRemindersEnabled} onChange={(value) => updateSetting("targetRemindersEnabled", value)} label="Pengingat target terlambat" description="Dyna mengingatkan target yang melewati tenggat."/>
+              <Switch checked={settings.monthEndRecapEnabled} onChange={(value) => updateSetting("monthEndRecapEnabled", value)} label="Rekap target akhir bulan" description="Evaluasi pribadi setelah pukul 20.00 WIB."/>
+              <div className="space-y-3">
+                <Switch checked={settings.targetDailyRecapEnabled} onChange={(value) => updateSetting("targetDailyRecapEnabled", value)} label="Evaluasi target harian" description="Satu kali sehari pada waktu yang dipilih."/>
+                {settings.targetDailyRecapEnabled && (
+                  <Field label="Waktu evaluasi target (WIB)">
+                    <input type="time" value={settings.targetDailyRecapTime} onChange={(event) => updateSetting("targetDailyRecapTime", event.target.value)} required className={fieldClass}/>
+                  </Field>
+                )}
               </div>
             </div>
+          </Card>
 
-            <ToggleOption
-              checked={settings.channelDailyRecapEnabled}
-              onChange={(value) => updateSetting("channelDailyRecapEnabled", value)}
-              title="Rekap keuangan harian ke Channel"
-              description="Mengikuti jadwal rekap akun yang dipilih. Menyimpan pengaturan tidak langsung mengirim pesan."
+          <Card aria-labelledby="channel-heading">
+            <CardHeader
+              id="channel-heading"
+              icon={MessageCircle}
+              title="WhatsApp Channel"
+              description="Bot harus menjadi admin atau pemilik Channel. Promosi dan rekap memakai tautan yang sama."
             />
-            {settings.channelDailyRecapEnabled && (
-              <label className="block text-sm font-semibold">
-                Akun TaQue untuk rekap
-                <select
-                  value={settings.dailyRecapPhone}
-                  onChange={(event) => updateSetting("dailyRecapPhone", event.target.value)}
-                  required
-                  className="mt-1 w-full rounded-xl border border-emerald-100 bg-white p-3 font-normal dark:border-slate-700 dark:bg-slate-950"
-                >
-                  <option value="">Pilih akun</option>
-                  {settings.dailyRecapPhone && !accounts.some((account) => account.phoneWa === settings.dailyRecapPhone) && (
-                    <option value={settings.dailyRecapPhone}>Nomor tersimpan — akun tidak tersedia</option>
-                  )}
-                  {accounts.map((account) => (
-                    <option key={account.phoneWa} value={account.phoneWa}>{account.name} · +{account.phoneWa}</option>
-                  ))}
-                </select>
-                <span className="mt-1 block text-xs font-normal leading-5 text-slate-500 dark:text-slate-400">
-                  Akun harus aktif, sudah menyelesaikan onboarding, dan mengaktifkan rekap harian.
-                </span>
-              </label>
-            )}
-
-            <ToggleOption
-              checked={settings.channelPromotionsEnabled}
-              onChange={(value) => updateSetting("channelPromotionsEnabled", value)}
-              title="Promosi harian TaQue ke Channel"
-              description="Jadwalkan satu kiriman promosi per hari. Pastikan bot memiliki izin untuk mengirim ke Channel."
-            />
-            {settings.channelPromotionsEnabled && (
-              <label className="block text-sm font-semibold">
-                Waktu promosi (WIB)
-                <input
-                  type="time"
-                  value={settings.channelPromotionTime}
-                  onChange={(event) => updateSetting("channelPromotionTime", event.target.value)}
-                  required
-                  className="mt-1 w-full rounded-xl border border-emerald-100 bg-white p-3 font-normal dark:border-slate-700 dark:bg-slate-950"
-                />
-              </label>
-            )}
-
-            <label className="block text-sm font-semibold">
-              Tautan WhatsApp Channel
+            <Field label="Tautan WhatsApp Channel">
               <input
                 type="url"
                 value={settings.channelUrl}
@@ -422,53 +286,57 @@ export default function WhatsAppSettingsPage() {
                 required={settings.channelDailyRecapEnabled || settings.channelPromotionsEnabled}
                 maxLength={512}
                 placeholder="https://whatsapp.com/channel/..."
-                className="mt-1 w-full rounded-xl border border-emerald-100 bg-white p-3 font-normal dark:border-slate-700 dark:bg-slate-950"
+                className={fieldClass}
               />
-            </label>
-
-            <p className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
-              Rekap Channel hanya memuat total pemasukan dan pengeluaran akun terpilih. Nama, nomor WhatsApp, dan saldo tidak dipublikasikan.
-            </p>
-          </section>
-
-          <section aria-labelledby="announcement-heading" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-emerald-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-7">
-            <div className="flex items-start gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                <Megaphone size={21} />
-              </span>
-              <div>
-                <h2 id="announcement-heading" className="text-xl font-black">Pengumuman manual</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                  Izinkan admin mengirim pesan pilihan ke akun yang memenuhi syarat. Pengiriman dilakukan manual dan memerlukan konfirmasi.
-                </p>
+            </Field>
+            <div className="mt-4 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+              <div className="space-y-3">
+                <Switch checked={settings.channelDailyRecapEnabled} onChange={(value) => updateSetting("channelDailyRecapEnabled", value)} label="Rekap keuangan harian ke Channel" description="Mengikuti jadwal rekap akun yang dipilih. Menyimpan tidak langsung mengirim."/>
+                {settings.channelDailyRecapEnabled && (
+                  <Field label="Akun TaQue untuk rekap" hint="Akun harus aktif, selesai onboarding, dan mengaktifkan rekap harian.">
+                    <select value={settings.dailyRecapPhone} onChange={(event) => updateSetting("dailyRecapPhone", event.target.value)} required className={fieldClass}>
+                      <option value="">Pilih akun</option>
+                      {settings.dailyRecapPhone && !accounts.some((account) => account.phoneWa === settings.dailyRecapPhone) && (
+                        <option value={settings.dailyRecapPhone}>Nomor tersimpan — akun tidak tersedia</option>
+                      )}
+                      {accounts.map((account) => (
+                        <option key={account.phoneWa} value={account.phoneWa}>{account.name} · +{account.phoneWa}</option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+              </div>
+              <div className="space-y-3">
+                <Switch checked={settings.channelPromotionsEnabled} onChange={(value) => updateSetting("channelPromotionsEnabled", value)} label="Promosi harian TaQue ke Channel" description="Satu kiriman promosi per hari."/>
+                {settings.channelPromotionsEnabled && (
+                  <Field label="Waktu promosi (WIB)">
+                    <input type="time" value={settings.channelPromotionTime} onChange={(event) => updateSetting("channelPromotionTime", event.target.value)} required className={fieldClass}/>
+                  </Field>
+                )}
               </div>
             </div>
-            <ToggleOption
-              checked={settings.announcementsEnabled}
-              onChange={(value) => updateSetting("announcementsEnabled", value)}
-              title="Izinkan pengumuman WhatsApp"
-              description="Jika dinonaktifkan, formulir pengumuman admin tidak dapat mengirim pesan."
+            <Alert tone="info" className="mt-4">Rekap Channel hanya memuat total pemasukan dan pengeluaran akun terpilih. Nama, nomor WhatsApp, dan saldo tidak dipublikasikan.</Alert>
+          </Card>
+
+          <Card aria-labelledby="announcement-heading">
+            <CardHeader
+              id="announcement-heading"
+              icon={Megaphone}
+              title="Pengumuman manual"
+              description="Admin mengirim pesan pilihan ke akun yang memenuhi syarat, dengan konfirmasi sebelum dikirim."
+              action={<Link href="/admin#whatsapp-announcement" className={buttonClass("secondary", "sm")}>Buka formulir<ArrowRight size={14}/></Link>}
             />
-            <Link
-              href="/admin#whatsapp-announcement"
-              className="inline-flex items-center rounded-xl border border-blue-200 px-4 py-2.5 text-sm font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-blue-900 dark:text-blue-200 dark:hover:bg-blue-950"
-            >
-              Buka formulir pengumuman
-            </Link>
-          </section>
+            <Switch checked={settings.announcementsEnabled} onChange={(value) => updateSetting("announcementsEnabled", value)} label="Izinkan pengumuman WhatsApp" description="Jika dimatikan, formulir pengumuman admin tidak bisa mengirim pesan."/>
+          </Card>
 
-          <p className="rounded-xl bg-slate-100 p-4 text-sm leading-6 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            Rekap harian personal dan pengingat umum tetap mengikuti pilihan masing-masing pengguna di Profil. Menonaktifkan fitur di sini menjadi jeda global tanpa mengubah pilihan pengguna.
-          </p>
-
-          <button
-            disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Save size={17} /> {saving ? "Menyimpan..." : "Simpan semua pengaturan"}
-          </button>
+          <div className="ui-card sticky bottom-[calc(var(--mobile-navigation-height)+0.75rem)] z-10 flex flex-wrap items-center justify-between gap-3 p-3 pl-5 md:bottom-4">
+            <p role="status" className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              {notice ? <><Check size={16} className="text-teal-600"/>{notice}</> : "Menonaktifkan fitur di sini menjadi jeda global tanpa mengubah pilihan pengguna."}
+            </p>
+            <button disabled={saving} className={buttonClass("primary")}><Save size={17}/>{saving ? "Menyimpan..." : "Simpan pengaturan"}</button>
+          </div>
         </form>
       ) : null}
-    </main>
+    </Page>
   );
 }
