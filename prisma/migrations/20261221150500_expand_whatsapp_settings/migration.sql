@@ -1,0 +1,13 @@
+ALTER TABLE "whatsapp_channel_settings"
+    ADD COLUMN IF NOT EXISTS "dailyRecapsEnabled" BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS "welcomeEnabled" BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS "creditRemindersEnabled" BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS "recurringRemindersEnabled" BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS "weeklyRecapEnabled" BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS "targetRemindersEnabled" BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS "targetDailyRecapEnabled" BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS "targetDailyRecapTime" TEXT NOT NULL DEFAULT '21:00',
+    ADD COLUMN IF NOT EXISTS "monthEndRecapEnabled" BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS "channelPromotionsEnabled" BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS "channelPromotionTime" TEXT NOT NULL DEFAULT '09:00',
+    ADD COLUMN IF NOT EXISTS "announcementsEnabled" BOOLEAN NOT NULL DEFAULT true;

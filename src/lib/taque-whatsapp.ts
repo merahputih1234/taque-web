@@ -3,6 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { isAdminEmail } from "@/lib/admin";
 
 export async function sendPendingTaqueWelcome(userId: string): Promise<boolean> {
+  const settings = await prisma.whatsAppChannelSetting.findUnique({
+    where: { id: "global" },
+    select: { welcomeEnabled: true },
+  });
+  if (settings?.welcomeEnabled === false) return false;
+
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {

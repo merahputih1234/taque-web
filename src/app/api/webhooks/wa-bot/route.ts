@@ -37,8 +37,10 @@ const RequestSchema = z.object({
     "transfer_assets",
   ]).default("recap_today"),
   senderId: z.string().trim().min(7).max(32),
+  messageId: z.string().trim().min(1).max(128).optional(),
   message: z.string().trim().min(2).max(500).optional(),
   transaction: TransactionSchema.optional(),
+  overrideBudget: z.boolean().default(false),
   assetId: z.string().min(1).optional(),
   accountTransaction: AccountTransactionSchema.optional(),
   assetTransfer: z.object({
@@ -70,6 +72,21 @@ function isValidSecret(provided: string | null, expected: string) {
 function normalizePhone(value: string) {
   const digits = value.replace(/\D/g, "");
   return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+}
+
+const RECORD_DEDUP_TTL_MS = 5 * 60 * 1000;
+const processedRecordMessages = new Map<string, number>();
+
+function isDuplicateRecordMessage(key: string, now = Date.now()) {
+  if (processedRecordMessages.size > 1000) {
+    for (const [entryKey, expiresAt] of processedRecordMessages) {
+      if (expiresAt <= now) processedRecordMessages.delete(entryKey);
+    }
+  }
+  const existing = processedRecordMessages.get(key);
+  if (existing && existing > now) return true;
+  processedRecordMessages.set(key, now + RECORD_DEDUP_TTL_MS);
+  return false;
 }
 
 export async function POST(request: NextRequest) {
@@ -233,23 +250,41 @@ export async function POST(request: NextRequest) {
 
     if (body.action === "record_transaction") {
       if (!body.transaction) return NextResponse.json({ error: "Data transaksi belum diberikan." }, { status: 400 });
-      const budgetWarning = await getTransactionBudgetWarning(user.id, Number(user.dailyLimit), body.transaction);
-      if (budgetWarning) {
+      const dedupKey = body.messageId ? `${user.id}:${body.messageId}` : null;
+      if (dedupKey && isDuplicateRecordMessage(dedupKey)) {
         return NextResponse.json({
-          error: budgetWarning.scope === "daily"
-            ? "Transaksi melewati batas budget harian."
-            : `Transaksi kategori ${budgetWarning.category} melewati limit bulanan.`,
-          budgetWarning,
-        }, { status: 409 });
+          ok: true,
+          action: body.action,
+          duplicate: true,
+          transaction: { ...body.transaction },
+        }, { status: 200 });
       }
-      const transaction = await prisma.transaction.create({
-        data: {
-          userId: user.id,
-          ...body.transaction,
-          date: parseAppDate(body.transaction.date),
-          source: "DYNA_AI",
-        },
-      });
+      if (!body.overrideBudget) {
+        const budgetWarning = await getTransactionBudgetWarning(user.id, Number(user.dailyLimit), body.transaction);
+        if (budgetWarning) {
+          if (dedupKey) processedRecordMessages.delete(dedupKey);
+          return NextResponse.json({
+            error: budgetWarning.scope === "daily"
+              ? "Transaksi melewati batas budget harian."
+              : `Transaksi kategori ${budgetWarning.category} melewati limit bulanan.`,
+            budgetWarning,
+          }, { status: 409 });
+        }
+      }
+      let transaction;
+      try {
+        transaction = await prisma.transaction.create({
+          data: {
+            userId: user.id,
+            ...body.transaction,
+            date: parseAppDate(body.transaction.date),
+            source: "DYNA_AI",
+          },
+        });
+      } catch (err) {
+        if (dedupKey) processedRecordMessages.delete(dedupKey);
+        throw err;
+      }
       return NextResponse.json({
         ok: true,
         action: body.action,

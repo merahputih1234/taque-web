@@ -21,6 +21,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Cron secret tidak valid." }, { status: 401 });
   }
 
+  const whatsappSettings = await prisma.whatsAppChannelSetting.findUnique({
+    where: { id: "global" },
+    select: { weeklyRecapEnabled: true },
+  });
+  if (whatsappSettings?.weeklyRecapEnabled === false) {
+    return NextResponse.json({ ok: true, skipped: true, reason: "Rekap mingguan dinonaktifkan oleh admin." });
+  }
+
   const now = new Date();
   const currentWeek = getAppWeekRange(now);
   if (getAppDateKey(now) !== getAppDateKey(currentWeek.start) || getAppTimeKey(now) < "08:00") {

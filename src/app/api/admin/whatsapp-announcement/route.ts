@@ -20,6 +20,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Akses khusus admin." }, { status: 403 });
   }
 
+  const settings = await prisma.whatsAppChannelSetting.findUnique({
+    where: { id: "global" },
+    select: { announcementsEnabled: true },
+  });
+  if (settings?.announcementsEnabled === false) {
+    return NextResponse.json({ error: "Pengumuman WhatsApp dinonaktifkan di Pengaturan WhatsApp." }, { status: 409 });
+  }
+
   let input: unknown;
   try {
     input = await request.json();

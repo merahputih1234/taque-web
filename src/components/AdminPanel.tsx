@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Activity, Database, MemoryStick, MessageSquareText, ReceiptText, ShieldAlert, Users } from "lucide-react";
+import Link from "next/link";
+import { Activity, ArrowRight, Database, MemoryStick, MessageSquareText, ReceiptText, Settings2, ShieldAlert, Users } from "lucide-react";
 import { formatAppDate } from "@/lib/datetime";
 
 type Overview = {
@@ -295,6 +296,22 @@ export default function AdminPanel() {
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{notice}</p>}
 
+      <Link
+        href="/admin/whatsapp"
+        className="group flex items-center justify-between gap-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 sm:p-6"
+      >
+        <span className="flex min-w-0 items-center gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+            <Settings2 size={22} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-black">Pengaturan WhatsApp</span>
+            <span className="mt-1 block text-sm leading-5 text-slate-500 dark:text-slate-400">Kelola salam, pengingat, rekap, pengumuman, dan fitur Channel.</span>
+          </span>
+        </span>
+        <ArrowRight size={20} className="shrink-0 text-emerald-700 transition-transform group-hover:translate-x-1 dark:text-emerald-300" />
+      </Link>
+
       <section aria-labelledby="health-heading">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="health-heading" className="text-xl font-black">Ringkasan server</h2>
@@ -313,7 +330,7 @@ export default function AdminPanel() {
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Waktu aktif dan penggunaan memori menunjukkan server yang sedang membuka halaman ini.</p>
       </section>
 
-      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-6">
+      <section id="whatsapp-announcement" className="scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-blue-100 dark:bg-slate-900 dark:ring-slate-800 sm:p-6">
         <div>
           <h2 className="text-xl font-black">Konten situs</h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Atur sapaan di dashboard dan kabar yang tampil untuk pengguna.</p>

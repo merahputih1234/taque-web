@@ -4,11 +4,22 @@ import { getAppDateKey, getAppDateRange } from "@/lib/datetime";
 
 export async function POST(request: NextRequest) {
   if (request.headers.get("x-cron-secret") !== process.env.CRON_SECRET) return NextResponse.json({ error: "Cron secret tidak valid." }, { status: 401 });
+  const whatsappSettings = await prisma.whatsAppChannelSetting.findUnique({
+    where: { id: "global" },
+    select: { creditRemindersEnabled: true, recurringRemindersEnabled: true },
+  });
+  const creditRemindersEnabled = whatsappSettings?.creditRemindersEnabled ?? true;
+  const recurringRemindersEnabled = whatsappSettings?.recurringRemindersEnabled ?? true;
+  if (!creditRemindersEnabled && !recurringRemindersEnabled) {
+    return NextResponse.json({ ok: true, reminded: 0, recurringReminders: 0, skipped: true });
+  }
   if (!process.env.WA_BOT_WEBHOOK_URL) return NextResponse.json({ error: "WA_BOT_WEBHOOK_URL belum dikonfigurasi." }, { status: 503 });
   if (!process.env.WA_WEBHOOK_SECRET) return NextResponse.json({ error: "WA_WEBHOOK_SECRET belum dikonfigurasi." }, { status: 503 });
   const dueDateKey = getAppDateKey(new Date(Date.now() + 7 * 86_400_000));
   const { end: dueDateEnd } = getAppDateRange(dueDateKey);
-  const credits = await prisma.credit.findMany({ where: { status: { not: "PAID" }, dueDate: { lt: dueDateEnd }, user: { isFrozen: false, reminderEnabled: true } }, include: { user: true } });
+  const credits = creditRemindersEnabled
+    ? await prisma.credit.findMany({ where: { status: { not: "PAID" }, dueDate: { lt: dueDateEnd }, user: { isFrozen: false, reminderEnabled: true } }, include: { user: true } })
+    : [];
   const payload = {
     type: "wa_reminder",
     credits: credits
@@ -32,7 +43,7 @@ export async function POST(request: NextRequest) {
   const [year, month, day] = todayKey.split("-").map(Number);
   const monthKey = todayKey.slice(0, 7);
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const recurring = await prisma.recurringExpense.findMany({
+  const recurring = recurringRemindersEnabled ? await prisma.recurringExpense.findMany({
     where: {
       active: true,
       reminderEnabled: true,
@@ -40,7 +51,7 @@ export async function POST(request: NextRequest) {
       user: { isFrozen: false, reminderEnabled: true, phoneWa: { not: null } },
     },
     include: { user: { select: { name: true, phoneWa: true } } },
-  });
+  }) : [];
   const reminders = recurring
     .filter((item) => Math.min(item.dayOfMonth, lastDay) === day && item.user.phoneWa)
     .map((item) => ({

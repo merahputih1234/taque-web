@@ -10,6 +10,10 @@ export async function POST(request: NextRequest) {
 
   const webhookUrl = process.env.WA_BOT_WEBHOOK_URL;
   const webhookSecret = process.env.WA_WEBHOOK_SECRET;
+  const channelSettings = await prisma.whatsAppChannelSetting.findUnique({ where: { id: "global" } });
+  if (channelSettings?.dailyRecapsEnabled === false) {
+    return NextResponse.json({ ok: true, notified: 0, whatsappRecipients: 0, skipped: true });
+  }
   const now = new Date();
   const currentTime = getAppTimeKey(now);
   const { start, end } = getAppDayRange(now);
@@ -59,7 +63,17 @@ export async function POST(request: NextRequest) {
     const response = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-webhook-secret": webhookSecret },
-      body: JSON.stringify({ type: "daily_recap", notifications }),
+      body: JSON.stringify({
+        type: "daily_recap",
+        notifications,
+        ...(channelSettings ? {
+          channelRecap: {
+            enabled: channelSettings.channelDailyRecapEnabled,
+            phoneWa: channelSettings.dailyRecapPhone,
+            channelUrl: channelSettings.channelUrl,
+          },
+        } : {}),
+      }),
     });
     if (!response.ok) {
       return NextResponse.json({ error: "Bot WhatsApp gagal mengirim rekap harian." }, { status: 502 });

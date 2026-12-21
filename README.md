@@ -61,7 +61,12 @@ Alamat yang ditetapkan pada `ADMIN_EMAIL` memiliki akses admin setelah masuk
 melalui email terverifikasi atau Google. Buka `/admin` untuk melihat metrik
 layanan, mengubah email, nama, pekerjaan, WhatsApp, atau menetapkan kata sandi
 baru pengguna, membekukan/mengaktifkan akun, serta mengubah teks dashboard dan
-pengumuman situs.
+pengumuman situs. Kartu **Pengaturan WhatsApp** membuka `/admin/whatsapp` untuk mengelola salam, pengingat, rekap, pengumuman, dan
+kiriman Channel. Preferensi rekap harian personal tetap diatur oleh setiap
+pengguna dari onboarding atau Profil. Rekap Channel hanya memuat total
+pemasukan dan pengeluaran akun terpilih; pengaturan tidak langsung mengirim
+pesan, dan bot harus menjadi admin atau pemilik Channel. Pengaturan fitur
+penjadwal bot disinkronkan melalui webhook terautentikasi.
 Pengguna dapat mengganti email dengan kode konfirmasi, mengganti kata sandi dari
 Profil, atau mengatur ulang kata sandi memakai kode dari halaman login.
 Foto profil dapat diunggah atau dihapus dari halaman Profil. Foto disimpan di
@@ -88,9 +93,9 @@ npm run dev
 ```
 
 Jalankan kembali `npm run db:generate` dan `npm run db:push` setelah perubahan
-skema Prisma, termasuk fitur admin, konten situs, kode keamanan akun, foto profil,
-kuota harian Chat Dyna, estimasi pemasukan bulanan, serta masukan dan saran
-pengunjung.
+skema Prisma saat pengembangan lokal, termasuk fitur admin, konten situs, kode
+keamanan akun, foto profil, kuota harian Chat Dyna, estimasi pemasukan bulanan,
+masukan dan saran pengunjung, serta pengaturan otomatisasi WhatsApp.
 
 Untuk integrasi AI dan WhatsApp, isi `GEMINI_API_KEY`, `GEMINI_MODEL`,
 `WA_BOT_WEBHOOK_URL`, `WA_WEBHOOK_SECRET`, dan `CRON_SECRET` pada `.env.local`.
@@ -131,9 +136,12 @@ beberapa aset dengan bank yang sama, pilih nama aset dengan `!taque akun Nama As
 Untuk rekap harian dan pengingat otomatis, panggil endpoint cron melalui scheduler
 yang kamu kelola dengan header `x-cron-secret` berisi `CRON_SECRET`. Jalankan
 endpoint rekap harian setiap menit; endpoint hanya memproses pengguna yang waktu
-rekapnya cocok dengan waktu saat itu. Semua batas hari, tampilan tanggal, dan
-waktu rekap menggunakan WIB (`Asia/Jakarta`). Bot WhatsApp harus sudah berjalan
-dan terhubung agar pesan dapat dikirim.
+rekapnya cocok dengan waktu saat itu. Pengaturan admin dapat menjeda salam,
+pengingat utang/piutang dan tagihan rutin, rekap mingguan, evaluasi target bot,
+promosi Channel, serta pengumuman. Pilihan rekap personal harian dan pengingat
+umum tetap dimiliki masing-masing pengguna. Semua batas hari, tampilan tanggal,
+dan waktu rekap menggunakan WIB (`Asia/Jakarta`). Bot WhatsApp harus sudah
+berjalan dan terhubung agar pesan dapat dikirim.
 
 ## Hosting di VPS dengan domain
 
