@@ -22,12 +22,13 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorizedResponse();
   try {
-    const [goals, transactions] = await Promise.all([
+    const [goals, transactions, assets] = await Promise.all([
       prisma.savingsGoal.findMany({ where: { userId: user.id }, orderBy: [{ priority: "desc" }, { targetDate: "asc" }], include: { logs: { orderBy: { createdAt: "desc" } } } }),
       prisma.transaction.findMany({ where: { userId: user.id, source: { not: "ACCOUNT" } }, select: { type: true, amount: true } }),
+      prisma.asset.findMany({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" }], select: { id: true, name: true, balance: true } }),
     ]);
     const walletBalance = transactions.reduce((sum, item) => sum + (item.type === "INCOME" ? Number(item.amount) : -Number(item.amount)), 0);
-    return NextResponse.json({ today: getAppDayRange().start.toISOString(), walletBalance, goals: goals.map((goal) => ({ ...goal, targetAmount: Number(goal.targetAmount), currentAmount: Number(goal.currentAmount), autoAllocateAmount: Number(goal.autoAllocateAmount), logs: goal.logs.map((log) => ({ ...log, amount: Number(log.amount) })) })) });
+    return NextResponse.json({ today: getAppDayRange().start.toISOString(), walletBalance, assets: assets.map((asset) => ({ ...asset, balance: Number(asset.balance) })), goals: goals.map((goal) => ({ ...goal, targetAmount: Number(goal.targetAmount), currentAmount: Number(goal.currentAmount), autoAllocateAmount: Number(goal.autoAllocateAmount), logs: goal.logs.map((log) => ({ ...log, amount: Number(log.amount) })) })) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Gagal memuat tabungan." }, { status: 500 });
   }

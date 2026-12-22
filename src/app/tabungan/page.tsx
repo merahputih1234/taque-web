@@ -13,15 +13,18 @@ type Goal = {
   autoAllocateEnabled: boolean; autoAllocateDay: number | null; autoAllocateAmount: number;
   logs: { id: string; type: "DEPOSIT" | "WITHDRAW"; amount: number; createdAt: string; notes?: string | null }[];
 };
-type SavingsResponse = { today: string; walletBalance: number; goals: Goal[] };
+type FundAsset = { id: string; name: string; balance: number };
+type SavingsResponse = { today: string; walletBalance: number; assets: FundAsset[]; goals: Goal[] };
+const WALLET = "wallet";
 const categories = ["Liburan", "Pendidikan", "Rumah", "Kendaraan", "Elektronik", "Dana Darurat", "Hobi", "Lainnya"];
 const priorityLabel: Record<string, string> = { HIGH: "Prioritas utama", MEDIUM: "Sedang", LOW: "Rendah" };
 
 export default function TabunganPage() {
-  const [data, setData] = useState<SavingsResponse>({ today: "", walletBalance: 0, goals: [] });
+  const [data, setData] = useState<SavingsResponse>({ today: "", walletBalance: 0, assets: [], goals: [] });
   const [createOpen, setCreateOpen] = useState(false);
   const [transfer, setTransfer] = useState<{ goal: Goal; type: "DEPOSIT" | "WITHDRAW" } | null>(null);
   const [amount, setAmount] = useState("");
+  const [fundSource, setFundSource] = useState(WALLET);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"goals" | "logs">("goals");
@@ -32,7 +35,7 @@ export default function TabunganPage() {
       const response = await fetch("/api/savings");
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Tabungan belum bisa dimuat. Coba lagi.");
-      setData(result);
+      setData({ ...result, assets: result.assets ?? [] });
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Tabungan belum bisa dimuat. Coba lagi.");
     }
@@ -82,7 +85,12 @@ export default function TabunganPage() {
       const response = await fetch(`/api/savings/${transfer.goal.id}/transfer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: transfer.type, amount: Number(amount), notes: "Dari aplikasi TaQue" }),
+        body: JSON.stringify({
+          type: transfer.type,
+          amount: Number(amount),
+          notes: "Dari aplikasi TaQue",
+          ...(fundSource === WALLET ? {} : { assetId: fundSource }),
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Dana belum berpindah. Coba lagi.");
@@ -96,6 +104,7 @@ export default function TabunganPage() {
   function openTransfer(goal: Goal, type: "DEPOSIT" | "WITHDRAW") {
     setError("");
     setAmount("");
+    setFundSource(WALLET);
     setTransfer({ goal, type });
   }
 
@@ -103,7 +112,14 @@ export default function TabunganPage() {
     const days = Math.max(1, getCalendarDayDifference(data.today, goal.targetDate));
     return Math.max(0, Math.ceil((goal.targetAmount - goal.currentAmount) / days));
   };
-  const transferMax = transfer ? (transfer.type === "DEPOSIT" ? data.walletBalance : transfer.goal.currentAmount) : 0;
+  const selectedAsset = data.assets.find((asset) => asset.id === fundSource);
+  const sourceName = selectedAsset?.name ?? "Dompet";
+  const sourceBalance = selectedAsset ? selectedAsset.balance : data.walletBalance;
+  const transferMax = !transfer
+    ? 0
+    : transfer.type === "DEPOSIT"
+      ? Math.max(0, Math.min(sourceBalance, transfer.goal.targetAmount - transfer.goal.currentAmount))
+      : transfer.goal.currentAmount;
 
   return (
     <Page>
@@ -270,7 +286,17 @@ export default function TabunganPage() {
           </>}
         >
           <form id="goal-transfer-form" onSubmit={submitTransfer} className="space-y-4">
-            <Alert tone="info">{transfer.type === "DEPOSIT" ? `Saldo dompet tersedia ${formatRupiah(data.walletBalance)}.` : `Saldo tabungan tersedia ${formatRupiah(transfer.goal.currentAmount)}.`}</Alert>
+            <Field label={transfer.type === "DEPOSIT" ? "Sumber dana" : "Masukkan ke"}>
+              <select value={fundSource} onChange={(event) => setFundSource(event.target.value)} className={fieldClass}>
+                <option value={WALLET}>Dompet · {formatRupiah(data.walletBalance)}</option>
+                {data.assets.map((asset) => (
+                  <option key={asset.id} value={asset.id}>{asset.name} · {formatRupiah(asset.balance)}</option>
+                ))}
+              </select>
+            </Field>
+            <Alert tone="info">{transfer.type === "DEPOSIT"
+              ? `Saldo ${sourceName} tersedia ${formatRupiah(sourceBalance)}. Sisa menuju target ${formatRupiah(Math.max(0, transfer.goal.targetAmount - transfer.goal.currentAmount))}.`
+              : `Saldo tabungan tersedia ${formatRupiah(transfer.goal.currentAmount)}. Dana akan masuk ke ${sourceName}.`}</Alert>
             <Field label={<span className="flex items-center justify-between">Nominal<button type="button" onClick={() => setAmount(String(transferMax))} className="text-xs font-bold text-blue-800 hover:underline dark:text-blue-200">Gunakan semua</button></span>}>
               <input autoFocus type="number" min="1" max={transferMax} required value={amount} onChange={(event) => setAmount(event.target.value)} className={`${fieldClass} text-lg font-bold`}/>
             </Field>
