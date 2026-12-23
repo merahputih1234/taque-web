@@ -5,7 +5,7 @@ import { parseDynaMessage } from "@/lib/dyna";
 import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { getTransactionBudgetWarning } from "@/lib/transaction-budget";
-import { getAppDateKey, getAppDayRange, getAppMonthRange, getAppWeekRange, parseAppDate } from "@/lib/datetime";
+import { getAppDateKey, getAppDayRange, getAppMonthRange, getAppWeekRange, parseAppDateAtCurrentTime } from "@/lib/datetime";
 import { formatAssetSummary } from "@/lib/asset-summary";
 import { parseReceiptImage } from "@/lib/receipt-ocr";
 import { getActivityStreak } from "@/lib/record-nudge";
@@ -324,7 +324,7 @@ export async function POST(request: NextRequest) {
           data: {
             userId: user.id,
             ...body.transaction,
-            date: parseAppDate(body.transaction.date),
+            date: parseAppDateAtCurrentTime(body.transaction.date),
             source: "DYNA_AI",
           },
         });

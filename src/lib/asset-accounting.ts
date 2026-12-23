@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { parseAppDate } from "@/lib/datetime";
+import { parseAppDateAtCurrentTime } from "@/lib/datetime";
 
 type AccountTransactionInput = {
   assetId: string;
@@ -45,7 +45,7 @@ export async function recordAccountTransaction(
   });
   if (!updated.count) throw new Error("Saldo aset tidak cukup atau baru saja berubah.");
 
-  const date = parseAppDate(input.date);
+  const date = parseAppDateAtCurrentTime(input.date);
   await tx.assetTransfer.create({
     data: {
       assetId: input.assetId,
@@ -96,7 +96,7 @@ export async function transferBetweenAssets(
     data: { balance: { increment: amount } },
   });
 
-  const transferAt = input.date ? parseAppDate(input.date) : new Date();
+  const transferAt = input.date ? parseAppDateAtCurrentTime(input.date) : new Date();
   await tx.assetTransfer.createMany({
     data: [
       { assetId: input.fromAssetId, type: "WITHDRAW", amount, notes: input.notes, createdAt: transferAt },
@@ -147,7 +147,7 @@ export async function transferAssetWithWallet(
   });
   if (!updated.count) throw new Error("Saldo aset berubah. Muat ulang lalu coba lagi.");
 
-  const transferAt = input.date ? parseAppDate(input.date) : new Date();
+  const transferAt = input.date ? parseAppDateAtCurrentTime(input.date) : new Date();
   await tx.assetTransfer.create({
     data: { assetId: input.assetId, type: input.type, amount, notes: input.notes, createdAt: transferAt },
   });

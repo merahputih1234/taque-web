@@ -100,6 +100,16 @@ export function parseAppDate(value: string): Date {
   return date;
 }
 
+/**
+ * Like parseAppDate, but a date without a time gets the current clock time
+ * (WIB) instead of midnight, e.g. "kemarin" sent at 19:05 becomes yesterday 19:05.
+ */
+export function parseAppDateAtCurrentTime(value: string, now = new Date()): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return parseAppDate(value);
+  const sinceMidnight = now.getTime() - localMidnightUtc(getCalendarDateParts(now)).getTime();
+  return new Date(localMidnightUtc(parseDateKey(value)).getTime() + sinceMidnight);
+}
+
 export function parseAppDateTime(dateValue: string, timeValue: string): Date {
   const date = parseDateKey(dateValue);
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeValue);
