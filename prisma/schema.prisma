@@ -116,6 +116,7 @@ model User {
   accountChallenges          AccountChallenge[]
   dynaDailyUsages            DynaDailyUsage[]
   dailyCheckIns              DailyCheckIn[]
+  mobileSessions             MobileSession[]
 
   @@map("users")
 }
@@ -129,6 +130,21 @@ model DailyCheckIn {
 
   @@id([userId, dateKey])
   @@map("daily_check_ins")
+}
+
+/// A signed-in Android app. Only the SHA-256 of the token is stored.
+model MobileSession {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  deviceName String   @default("")
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mobile_sessions")
 }
 
 model DynaDailyUsage {

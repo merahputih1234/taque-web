@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "test": "node --test --experimental-strip-types --no-warnings tests/*.test.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

@@ -1,5 +1,6 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
+import { readBearer } from "@/lib/mobile-token";
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -22,6 +23,11 @@ export async function proxy(request: NextRequest) {
       return NextResponse.json({ error: "Login Google belum dikonfigurasi." }, { status: 503 });
     }
     return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  // Android app requests carry their own token; the route's guard checks it.
+  if (pathname.startsWith("/api/") && readBearer(request.headers.get("authorization"))) {
+    return NextResponse.next();
   }
 
   const token = await getToken({ req: request, secret });
@@ -51,5 +57,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/auth|api/cron|api/webhooks/wa-bot|_next/static|_next/image|favicon.ico|google6287481124700543\\.html$|taque-logo.jpg|taque-logo.png|taque-mark.png|manifest\\.json$|manifest\\.webmanifest$|sw\\.js$|offline\\.html$|offline\\.js$|icons/taque-180\\.png$|icons/taque-192\\.png$|icons/taque-512\\.png$|models/dyna-robot\\.glb$|models/dyna-robot-v2\\.glb$).*)"],
+  matcher: ["/((?!api/auth|api/mobile/auth|api/cron|api/webhooks/wa-bot|_next/static|_next/image|favicon.ico|google6287481124700543\\.html$|taque-logo.jpg|taque-logo.png|taque-mark.png|manifest\\.json$|manifest\\.webmanifest$|sw\\.js$|offline\\.html$|offline\\.js$|icons/taque-180\\.png$|icons/taque-192\\.png$|icons/taque-512\\.png$|models/dyna-robot\\.glb$|models/dyna-robot-v2\\.glb$).*)"],
 };

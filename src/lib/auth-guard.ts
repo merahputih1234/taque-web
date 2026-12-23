@@ -1,14 +1,21 @@
 import { getServerSession } from "next-auth";
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth-options";
 import { findAccountByEmail } from "@/lib/accounts";
 import { isAdminEmail } from "@/lib/admin";
+import { findUserByMobileToken } from "@/lib/mobile-session";
+import { readBearer } from "@/lib/mobile-token";
 
 export async function isUserAuthorized() {
   return Boolean(await getCurrentUser());
 }
 
 export async function getAuthenticatedUser() {
+  // The Android app signs in with a token; a request that carries one never falls back to the cookie.
+  const bearer = readBearer((await headers()).get("authorization"));
+  if (bearer) return findUserByMobileToken(bearer);
+
   const session = await getServerSession(authOptions);
   const email = session?.user?.email?.trim().toLowerCase();
   if (!email) return null;
