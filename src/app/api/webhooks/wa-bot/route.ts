@@ -8,6 +8,7 @@ import { getTransactionBudgetWarning } from "@/lib/transaction-budget";
 import { getAppDateKey, getAppDayRange, getAppMonthRange, getAppWeekRange, parseAppDate } from "@/lib/datetime";
 import { formatAssetSummary } from "@/lib/asset-summary";
 import { parseReceiptImage } from "@/lib/receipt-ocr";
+import { getActivityStreak } from "@/lib/record-nudge";
 import { recordAccountTransaction, transferAssetWithWallet, transferBetweenAssets } from "@/lib/asset-accounting";
 
 const TransactionSchema = z.object({
@@ -40,6 +41,7 @@ const RequestSchema = z.object({
     "budget_status",
     "last_bot_transaction",
     "delete_bot_transaction",
+    "daily_check_in",
   ]).default("recap_today"),
   senderId: z.string().trim().min(7).max(32),
   messageId: z.string().trim().min(1).max(128).optional(),
@@ -146,6 +148,28 @@ export async function POST(request: NextRequest) {
 
     if (body.action === "profile") {
       return NextResponse.json({ ok: true, action: body.action, name: user.name });
+    }
+
+    if (body.action === "daily_check_in") {
+      // The user reports a day without transactions; this stops today's record reminders.
+      const now = new Date();
+      const { start, end } = getAppDayRange(now);
+      const dateKey = getAppDateKey(now);
+      const [recordedToday] = await Promise.all([
+        prisma.transaction.count({ where: { userId: user.id, date: { gte: start, lt: end } } }),
+        prisma.dailyCheckIn.upsert({
+          where: { userId_dateKey: { userId: user.id, dateKey } },
+          create: { userId: user.id, dateKey },
+          update: {},
+        }),
+      ]);
+      return NextResponse.json({
+        ok: true,
+        action: body.action,
+        name: user.name,
+        recordedToday,
+        streak: await getActivityStreak(user.id, now),
+      });
     }
 
     if (body.action === "asset_summary") {

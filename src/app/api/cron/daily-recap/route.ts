@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAppDayRange, getAppTimeKey } from "@/lib/datetime";
+import { sendRecordNudges } from "@/lib/record-nudge";
 
 export async function POST(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
@@ -8,13 +9,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Cron secret tidak valid." }, { status: 401 });
   }
 
+  const now = new Date();
+  // Record reminders run beside the recap, so a failure in one never blocks the other.
+  const [response, nudges] = await Promise.all([
+    sendDailyRecaps(now),
+    sendRecordNudges(now).catch((error: unknown) => {
+      console.error("[cron] record nudge failed", error);
+      return { slot: null, nudged: 0, skipped: "error" };
+    }),
+  ]);
+  if (nudges.nudged || nudges.skipped === "error") console.info("[cron] record nudge", nudges);
+  return response;
+}
+
+async function sendDailyRecaps(now: Date) {
   const webhookUrl = process.env.WA_BOT_WEBHOOK_URL;
   const webhookSecret = process.env.WA_WEBHOOK_SECRET;
   const channelSettings = await prisma.whatsAppChannelSetting.findUnique({ where: { id: "global" } });
   if (channelSettings?.dailyRecapsEnabled === false) {
     return NextResponse.json({ ok: true, notified: 0, whatsappRecipients: 0, skipped: true });
   }
-  const now = new Date();
   const currentTime = getAppTimeKey(now);
   const { start, end } = getAppDayRange(now);
   const users = await prisma.user.findMany({ where: { recapEnabled: true, recapTime: currentTime, isFrozen: false } });

@@ -100,6 +100,7 @@ model User {
   streakCount                Int                @default(0)
   lastRecordDate             DateTime?
   reminderEnabled            Boolean            @default(true)
+  lastRecordNudgeAt          DateTime?
   recapEnabled               Boolean            @default(true)
   recapTime                  String             @default("21:00")
   createdAt                  DateTime           @default(now())
@@ -114,8 +115,20 @@ model User {
   recurringExpenses          RecurringExpense[]
   accountChallenges          AccountChallenge[]
   dynaDailyUsages            DynaDailyUsage[]
+  dailyCheckIns              DailyCheckIn[]
 
   @@map("users")
+}
+
+/// A day the user reported having no transactions ("nihil"), so the daily streak continues.
+model DailyCheckIn {
+  userId    String
+  dateKey   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dateKey])
+  @@map("daily_check_ins")
 }
 
 model DynaDailyUsage {
@@ -178,6 +191,8 @@ model WhatsAppChannelSetting {
   channelPromotionsEnabled  Boolean  @default(false)
   channelPromotionTime      String   @default("09:00")
   announcementsEnabled      Boolean  @default(true)
+  recordNudgeEnabled        Boolean  @default(true)
+  recordNudgeTimes          String   @default("10:00,13:00,16:00,19:00,21:30")
   updatedAt                 DateTime @updatedAt
 
   @@map("whatsapp_channel_settings")

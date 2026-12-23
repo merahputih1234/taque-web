@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminAccount, isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_RECORD_NUDGE_TIMES, parseRecordNudgeTimes } from "@/lib/record-nudge";
 
 const SettingsSchema = z.object({
   dailyRecapsEnabled: z.boolean(),
@@ -19,6 +20,8 @@ const SettingsSchema = z.object({
   channelPromotionsEnabled: z.boolean(),
   channelPromotionTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   announcementsEnabled: z.boolean(),
+  recordNudgeEnabled: z.boolean(),
+  recordNudgeTimes: z.string().trim().max(64),
 }).strict();
 
 function normalizePhone(value: string) {
@@ -81,6 +84,8 @@ const settingsSelect = {
   channelPromotionsEnabled: true,
   channelPromotionTime: true,
   announcementsEnabled: true,
+  recordNudgeEnabled: true,
+  recordNudgeTimes: true,
 } as const;
 
 function logSettingsError(operation: "GET" | "PATCH", error: unknown) {
@@ -119,6 +124,8 @@ type SettingsRecord = {
   channelPromotionsEnabled: boolean;
   channelPromotionTime: string;
   announcementsEnabled: boolean;
+  recordNudgeEnabled: boolean;
+  recordNudgeTimes: string;
 };
 
 function toSettingsResponse(settings: SettingsRecord | null) {
@@ -138,6 +145,8 @@ function toSettingsResponse(settings: SettingsRecord | null) {
     channelPromotionsEnabled: settings?.channelPromotionsEnabled ?? false,
     channelPromotionTime: settings?.channelPromotionTime ?? "09:00",
     announcementsEnabled: settings?.announcementsEnabled ?? true,
+    recordNudgeEnabled: settings?.recordNudgeEnabled ?? true,
+    recordNudgeTimes: settings?.recordNudgeTimes ?? DEFAULT_RECORD_NUDGE_TIMES,
   };
 }
 
@@ -176,6 +185,12 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Pengaturan WhatsApp tidak valid." }, { status: 400 });
     }
 
+    const recordNudgeTimes = parseRecordNudgeTimes(parsed.data.recordNudgeTimes);
+    if (!recordNudgeTimes) {
+      return NextResponse.json({
+        error: "Jam pengingat mencatat harus berformat JJ:MM dipisah koma, paling banyak 6 jam.",
+      }, { status: 400 });
+    }
     const phoneWa = normalizePhone(parsed.data.dailyRecapPhone);
     if (parsed.data.dailyRecapPhone && !/^62\d{8,13}$/.test(phoneWa)) {
       return NextResponse.json({ error: "Pilih nomor WhatsApp Indonesia yang valid." }, { status: 400 });
@@ -209,11 +224,13 @@ export async function PATCH(request: NextRequest) {
       create: {
         id: "global",
         ...parsed.data,
+        recordNudgeTimes: recordNudgeTimes.join(","),
         dailyRecapPhone: phoneWa || null,
         channelUrl: parsed.data.channelUrl || null,
       },
       update: {
         ...parsed.data,
+        recordNudgeTimes: recordNudgeTimes.join(","),
         dailyRecapPhone: phoneWa || null,
         channelUrl: parsed.data.channelUrl || null,
       },

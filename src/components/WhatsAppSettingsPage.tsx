@@ -21,6 +21,8 @@ type Settings = {
   channelPromotionsEnabled: boolean;
   channelPromotionTime: string;
   announcementsEnabled: boolean;
+  recordNudgeEnabled: boolean;
+  recordNudgeTimes: string;
 };
 
 type AccountOption = {
@@ -265,6 +267,14 @@ export default function WhatsAppSettingsPage() {
                 {settings.targetDailyRecapEnabled && (
                   <Field label="Waktu evaluasi target (WIB)">
                     <input type="time" value={settings.targetDailyRecapTime} onChange={(event) => updateSetting("targetDailyRecapTime", event.target.value)} required className={fieldClass}/>
+                  </Field>
+                )}
+              </div>
+              <div className="space-y-3 md:col-span-2">
+                <Switch checked={settings.recordNudgeEnabled} onChange={(value) => updateSetting("recordNudgeEnabled", value)} label="Pengingat wajib mencatat" description="Dikirim berulang ke pengguna yang belum mencatat hari ini, makin tegas di tiap jam. Berhenti setelah mereka mencatat atau membalas nihil. Mengikuti sakelar pengingat di Profil."/>
+                {settings.recordNudgeEnabled && (
+                  <Field label="Jam pengingat (WIB)" hint="Pisahkan dengan koma, paling banyak 6 jam. Contoh: 10:00, 13:00, 16:00, 19:00, 21:30">
+                    <input value={settings.recordNudgeTimes} onChange={(event) => updateSetting("recordNudgeTimes", event.target.value)} required maxLength={64} inputMode="numeric" className={fieldClass}/>
                   </Field>
                 )}
               </div>
