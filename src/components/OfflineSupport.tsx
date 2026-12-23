@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { deleteOfflineTransaction, getOfflineTransactions, retryOfflineTransaction, syncOfflineTransactions, type OfflineTransactionEntry } from "@/lib/offline-transaction-queue";
+import { AmountInput } from "@/components/AmountInput";
 
 export default function OfflineSupport({ userId }: { userId: string }) {
   const [queued, setQueued] = useState(0);
@@ -73,12 +74,12 @@ export default function OfflineSupport({ userId }: { userId: string }) {
         <div key={entry.clientRequestId} className="mt-2 rounded-lg bg-amber-50 p-3 dark:bg-amber-950/40">
           <p className="font-bold">{entry.payload.category} · {entry.error}</p>
           <label className="mt-2 block text-xs font-semibold">Nominal transaksi
-            <input
+            <AmountInput
               aria-label={`Nominal ${entry.payload.category}`}
-              type="number"
-              min="1"
+              min={1}
+              allowDecimal
               value={amounts[entry.clientRequestId] ?? entry.payload.amount}
-              onChange={(event) => setAmounts((current) => ({ ...current, [entry.clientRequestId]: event.target.value }))}
+              onValueChange={(value) => setAmounts((current) => ({ ...current, [entry.clientRequestId]: value }))}
               className="mt-1 w-full rounded-lg border border-amber-200 bg-white p-2 text-sm dark:bg-slate-900"
             />
           </label>

@@ -22,6 +22,7 @@ import {
   Alert, Card, CardHeader, EmptyState, Field, Modal, Page, PageHeader, Progress, Segmented, Skeleton,
   buttonClass, fieldClass,
 } from "@/components/ui";
+import { AmountInput } from "@/components/AmountInput";
 
 type Transaction = {
   id: string;
@@ -493,7 +494,7 @@ function AssetCreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
             <input required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder={isOtherProvider ? "Contoh: Penyedia lainnya" : "Contoh: Akun utama"} className={fieldClass}/>
           </Field>
           <Field label="Saldo saat ini" hint="Saldo awal tidak membuat transaksi dan tidak mengubah saldo dompet.">
-            <input required type="number" min="0" max="9999999999999.99" step="0.01" value={initialBalance} onChange={(event) => setInitialBalance(event.target.value)} placeholder="0" className={fieldClass}/>
+            <AmountInput required min={0} max={9999999999999.99} allowDecimal value={initialBalance} onValueChange={setInitialBalance} placeholder="0" className={fieldClass}/>
           </Field>
         </>}
         {!isAccountAsset && (
@@ -548,7 +549,7 @@ function AssetTransferModal({ asset, type, walletBalance, onClose, onSaved }: { 
       <form id="asset-transfer-form" onSubmit={(event) => void save(event)} className="space-y-4">
         <Alert tone="info">{isDeposit ? `Saldo dompet tersedia ${formatRupiah(walletBalance)}.` : `Saldo aset tersedia ${formatRupiah(asset.balance)}.`} Total kekayaan tetap sama.</Alert>
         <Field label={<span className="flex items-center justify-between">Nominal<button type="button" disabled={maxAmount <= 0} onClick={() => setAmount(String(maxAmount))} className="text-xs font-bold text-blue-800 hover:underline disabled:opacity-50 dark:text-blue-200">Gunakan semua</button></span>}>
-          <input autoFocus required type="number" min="0.01" max={maxAmount} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className={`${fieldClass} text-lg font-bold`}/>
+          <AmountInput autoFocus required min={0.01} max={maxAmount} allowDecimal value={amount} onValueChange={setAmount} placeholder="0" className={`${fieldClass} text-lg font-bold`}/>
         </Field>
         <Field label="Catatan (opsional)">
           <input maxLength={200} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Contoh: beli emas" className={fieldClass}/>
@@ -672,7 +673,7 @@ function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onC
       {editing ? (
         <div className="grid grid-cols-2 gap-4">
           <Field label="Tipe"><select value={type} onChange={(event) => setType(event.target.value as Transaction["type"])} className={fieldClass}><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></Field>
-          <Field label="Nominal"><input type="number" min="1" value={amount} onChange={(event) => setAmount(event.target.value)} className={fieldClass}/></Field>
+          <Field label="Nominal"><AmountInput min={1} value={amount} onValueChange={setAmount} placeholder="0" className={fieldClass}/></Field>
           <Field label="Kategori" className="col-span-2"><input value={category} onChange={(event) => setCategory(event.target.value)} className={fieldClass}/></Field>
           <Field label="Tanggal" className="col-span-2"><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass}/></Field>
           <Field label="Catatan" className="col-span-2"><input value={description} onChange={(event) => setDescription(event.target.value)} className={fieldClass}/></Field>

@@ -3,9 +3,9 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { Camera, LoaderCircle, Send, X } from "lucide-react";
-import { parseRupiah } from "@/lib/format";
 import { getAppDateKey, getAppTimeKey, parseAppDateTime } from "@/lib/datetime";
 import { saveOfflineTransaction } from "@/lib/offline-transaction-queue";
+import { AmountInput } from "@/components/AmountInput";
 
 type RecordingDraft = {
   type: "INCOME" | "EXPENSE";
@@ -281,10 +281,10 @@ export default function RecordingModal({
               className="w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950"
               placeholder="Kategori"
             />}
-            <input
-              type="number"
+            <AmountInput
+              allowDecimal
               value={draft.amount || ""}
-              onChange={(event) => setDraft({ ...draft, amount: parseRupiah(event.target.value) })}
+              onValueChange={(value) => setDraft({ ...draft, amount: Number(value) || 0 })}
               className="w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950"
               placeholder="Nominal"
             />
@@ -425,13 +425,13 @@ function ManualDraft({
         </button>
       </div>
       <input value={category} onChange={(event) => setCategory(event.target.value)} className="w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950" placeholder="Kategori" />
-      <input type="text" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} className="w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950" placeholder="Nominal, mis. 15000" />
+      <AmountInput value={amount} onValueChange={setAmount} className="w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950" placeholder="Nominal, mis. 15.000" />
       <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950" />
       <textarea value={description} onChange={(event) => setDescription(event.target.value)} className="min-h-20 w-full rounded-xl border border-slate-200 p-3 dark:bg-slate-950" placeholder="Catatan" />
       <button
         type="button"
-        disabled={parseRupiah(amount) <= 0 || !category}
-        onClick={() => onCreate({ type, amount: parseRupiah(amount), date, category, description })}
+        disabled={Number(amount) <= 0 || !category}
+        onClick={() => onCreate({ type, amount: Number(amount), date, category, description })}
         className="w-full rounded-xl bg-blue-600 py-3 font-semibold text-white disabled:opacity-50"
       >
         Periksa catatan

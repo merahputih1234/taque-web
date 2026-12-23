@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { formatRupiah } from "@/lib/format";
+import { AmountInput } from "@/components/AmountInput";
 
 type Onboarding = {
   onboardingCompleted: boolean;
@@ -162,7 +163,7 @@ export default function OnboardingPage() {
               </div>
               <label className="mt-4 block text-sm font-semibold">
                 Perkiraan pemasukan per bulan (Rp)
-                <input type="number" min="0" max="9999999999999" step="1" required value={form.monthlyIncome} onChange={(event) => updateMonthlyIncome(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
+                <AmountInput min={0} max={9999999999999} required value={form.monthlyIncome} onValueChange={(value) => updateMonthlyIncome(Number(value))} placeholder="0" className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
               </label>
               <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">Isi 0 jika belum ada pemasukan tetap. Angka ini hanya untuk rekomendasi budget, bukan transaksi pemasukan di dompet.</p>
             </fieldset>
@@ -178,7 +179,7 @@ export default function OnboardingPage() {
               </p>
               <label className="block text-sm font-semibold">
                 Batas pengeluaran harian (Rp)
-                <input type="number" min="0" max="9999999999999" step="1" required value={form.dailyLimit} onChange={(event) => update("dailyLimit", Number(event.target.value))} className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
+                <AmountInput min={0} max={9999999999999} required value={form.dailyLimit} onValueChange={(value) => update("dailyLimit", Number(value))} placeholder="0" className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
               </label>
               {budgetExceedsIncome && (
                 <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
@@ -191,7 +192,7 @@ export default function OnboardingPage() {
               </label>
               <label className="block text-sm font-semibold">
                 Target dana (Rp)
-                <input type="number" min="1" max="9999999999999" step="1" required value={form.firstGoalAmount} onChange={(event) => update("firstGoalAmount", Number(event.target.value))} className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
+                <AmountInput min={1} max={9999999999999} required value={form.firstGoalAmount} onValueChange={(value) => update("firstGoalAmount", Number(value))} placeholder="0" className="mt-1 w-full rounded-xl border border-blue-100 p-3 font-normal dark:bg-slate-950" />
               </label>
               <label className="block text-sm font-semibold">
                 Tenggat target

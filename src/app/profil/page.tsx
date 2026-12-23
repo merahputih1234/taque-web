@@ -12,6 +12,7 @@ import AccountDeletionSettings from "@/components/AccountDeletionSettings";
 import FinanceResetSettings from "@/components/FinanceResetSettings";
 import { getDailyBudgetSummary } from "@/lib/finance-insights";
 import { formatRupiah } from "@/lib/format";
+import { AmountInput } from "@/components/AmountInput";
 
 type Profile = {
   email: string;
@@ -251,10 +252,10 @@ export default function ProfilPage() {
               <Field label="Nama"><input name="name" defaultValue={profile.name} required className={fieldClass}/></Field>
               <Field label="Pekerjaan"><input name="jobTitle" defaultValue={profile.jobTitle || ""} placeholder="Contoh: Karyawan" className={fieldClass}/></Field>
               <Field label="Perkiraan pemasukan per bulan (Rp)" hint="Untuk rekomendasi anggaran; tidak dicatat sebagai transaksi.">
-                <input name="monthlyIncome" defaultValue={profile.monthlyIncome} min="0" step="1" type="number" className={fieldClass}/>
+                <AmountInput name="monthlyIncome" defaultValue={profile.monthlyIncome} min={0} placeholder="0" className={fieldClass}/>
               </Field>
               <Field label="Batas pengeluaran harian (Rp)">
-                <input name="dailyLimit" defaultValue={profile.dailyLimit} min="0" type="number" className={fieldClass}/>
+                <AmountInput name="dailyLimit" defaultValue={profile.dailyLimit} min={0} placeholder="0" className={fieldClass}/>
               </Field>
             </div>
             {budgetSummary.exceedsIncome && (

@@ -6,6 +6,7 @@ import { formatRupiah } from "@/lib/format";
 import {
   Alert, Badge, Card, CardHeader, EmptyState, Field, Modal, Page, PageHeader, Progress, buttonClass, fieldClass,
 } from "@/components/ui";
+import { AmountInput } from "@/components/AmountInput";
 
 type CategoryBudget = { id: string; category: string; monthlyLimit: number; spent: number; remaining: number; suggestedMonthlyLimit: number };
 type RecurringSuggestion = { title: string; category: string; amount: number; dayOfMonth: number; occurrences: number };
@@ -246,7 +247,7 @@ export default function BudgetPage() {
           </>}
         >
           <Field label="Batas harian (Rp)" hint="Isi 0 jika tidak ingin memakai batas harian.">
-            <input type="number" min="0" value={daily} onChange={(event) => setDaily(event.target.value)} className={fieldClass}/>
+            <AmountInput min={0} value={daily} onValueChange={setDaily} placeholder="0" className={fieldClass}/>
           </Field>
           <h3 className="mb-2 mt-6 text-sm font-extrabold">Limit bulanan per kategori</h3>
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/5 dark:border-white/10">
@@ -258,7 +259,7 @@ export default function BudgetPage() {
                     <p className="text-sm font-bold">{category}</p>
                     {suggestion > 0 && <button type="button" onClick={() => setLimits((current) => ({ ...current, [category]: String(suggestion) }))} className="text-xs font-bold text-blue-800 hover:underline dark:text-blue-200">Pakai saran {formatRupiah(suggestion)}</button>}
                   </div>
-                  <input aria-label={`Limit ${category}`} type="number" min="0" placeholder="Tanpa limit" value={limits[category] ?? ""} onChange={(event) => setLimits({ ...limits, [category]: event.target.value })} className={`${fieldClass} !mt-0 text-right`}/>
+                  <AmountInput aria-label={`Limit ${category}`} min={0} placeholder="Tanpa limit" value={limits[category] ?? ""} onValueChange={(value) => setLimits({ ...limits, [category]: value })} className={`${fieldClass} !mt-0 text-right`}/>
                 </li>
               );
             })}

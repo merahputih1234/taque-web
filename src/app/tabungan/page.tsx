@@ -7,6 +7,7 @@ import { formatAppDate, getAppDateKey, getCalendarDayDifference } from "@/lib/da
 import {
   Alert, Badge, Card, EmptyState, Field, Modal, Page, PageHeader, Progress, Segmented, Switch, buttonClass, fieldClass,
 } from "@/components/ui";
+import { AmountInput } from "@/components/AmountInput";
 
 type Goal = {
   id: string; name: string; category: string; targetAmount: number; currentAmount: number; targetDate: string; priority: string;
@@ -255,7 +256,7 @@ export default function TabunganPage() {
             </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Target dana (Rp)">
-                <input name="targetAmount" type="number" min="1" required placeholder="0" className={fieldClass}/>
+                <AmountInput name="targetAmount" min={1} required placeholder="0" className={fieldClass}/>
               </Field>
               <Field label="Target tanggal">
                 <input name="targetDate" type="date" required min={data.today ? getAppDateKey(new Date(data.today)) : undefined} className={fieldClass}/>
@@ -269,7 +270,7 @@ export default function TabunganPage() {
             </div>
             <Switch name="autoAllocateEnabled" label="Sisihkan otomatis tiap ada pemasukan" description="Dicatat sebagai pengeluaran tabungan agar saldo dompet tetap akurat."/>
             <Field label="Nominal per pemasukan (Rp)" hint="Dibatasi oleh nominal pemasukan dan sisa target.">
-              <input name="autoAllocateAmount" type="number" min="0" placeholder="0" className={fieldClass}/>
+              <AmountInput name="autoAllocateAmount" min={0} placeholder="0" className={fieldClass}/>
             </Field>
           </form>
         </Modal>
@@ -298,7 +299,7 @@ export default function TabunganPage() {
               ? `Saldo ${sourceName} tersedia ${formatRupiah(sourceBalance)}. Sisa menuju target ${formatRupiah(Math.max(0, transfer.goal.targetAmount - transfer.goal.currentAmount))}.`
               : `Saldo tabungan tersedia ${formatRupiah(transfer.goal.currentAmount)}. Dana akan masuk ke ${sourceName}.`}</Alert>
             <Field label={<span className="flex items-center justify-between">Nominal<button type="button" onClick={() => setAmount(String(transferMax))} className="text-xs font-bold text-blue-800 hover:underline dark:text-blue-200">Gunakan semua</button></span>}>
-              <input autoFocus type="number" min="1" max={transferMax} required value={amount} onChange={(event) => setAmount(event.target.value)} className={`${fieldClass} text-lg font-bold`}/>
+              <AmountInput autoFocus min={1} max={transferMax} required value={amount} onValueChange={setAmount} placeholder="0" className={`${fieldClass} text-lg font-bold`}/>
             </Field>
           </form>
         </Modal>

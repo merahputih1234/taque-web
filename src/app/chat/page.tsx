@@ -7,6 +7,7 @@ import { formatRupiah } from "@/lib/format";
 import { getAppTimeKey, parseAppDateTime } from "@/lib/datetime";
 import RecordingModal from "@/components/RecordingModal";
 import DynaRobot3D from "@/components/DynaRobot3D";
+import { AmountInput } from "@/components/AmountInput";
 
 type Draft = { type: "INCOME" | "EXPENSE"; amount: number; date: string; time: string; category: string; description: string; confidence: number };
 type Message = { role: "user" | "assistant"; text: string };
@@ -235,7 +236,7 @@ export default function ChatPage() {
         <div className="mb-4 flex items-center gap-2 text-sm font-extrabold"><Bot size={18} className="text-blue-700 dark:text-blue-300"/>Konfirmasi transaksi</div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Tipe"><select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as Draft["type"] })} className={fieldClass}><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></Field>
-          <Field label="Nominal"><input type="number" min="1" value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: Number(event.target.value) })} className={fieldClass}/></Field>
+          <Field label="Nominal"><AmountInput min={1} allowDecimal value={draft.amount} onValueChange={(value) => setDraft({ ...draft, amount: Number(value) })} placeholder="0" className={fieldClass}/></Field>
           <Field label="Kategori" className="col-span-2 sm:col-span-1"><input value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} className={fieldClass}/></Field>
           <Field label="Tanggal"><input type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} className={fieldClass}/></Field>
           <Field label="Jam (WIB)"><input type="time" value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} className={fieldClass}/></Field>

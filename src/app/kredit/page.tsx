@@ -7,6 +7,7 @@ import { formatAppDate } from "@/lib/datetime";
 import {
   Alert, Badge, Card, EmptyState, Field, Modal, Page, PageHeader, Progress, Segmented, StatTile, Switch, buttonClass, fieldClass,
 } from "@/components/ui";
+import { AmountInput } from "@/components/AmountInput";
 
 type Payment = { id: string; amount: number; paidAt: string; notes?: string | null };
 type Credit = {
@@ -176,7 +177,7 @@ export default function KreditPage() {
 
                 {paymentId === item.id && (
                   <form onSubmit={(event) => void addPayment(event, item)} className="mt-3 grid grid-cols-1 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                    <Field label="Nominal"><input name="amount" type="number" min="1" max={remaining} step="0.01" required placeholder="0" className={`${fieldClass} bg-white`}/></Field>
+                    <Field label="Nominal"><AmountInput name="amount" min={1} max={remaining} allowDecimal required placeholder="0" className={`${fieldClass} bg-white`}/></Field>
                     <Field label="Catatan"><input name="notes" placeholder="Opsional" className={`${fieldClass} bg-white`}/></Field>
                     <button disabled={busy} className={buttonClass("primary")}>Simpan</button>
                   </form>
@@ -244,7 +245,7 @@ export default function KreditPage() {
               </div>
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label={splitBill ? "Total tagihan (Rp)" : "Nominal (Rp)"}><input name="totalAmount" required min="1" step="0.01" type="number" placeholder="0" className={fieldClass}/></Field>
+              <Field label={splitBill ? "Total tagihan (Rp)" : "Nominal (Rp)"}><AmountInput name="totalAmount" required min={1} allowDecimal placeholder="0" className={fieldClass}/></Field>
               <Field label="Jatuh tempo"><input name="dueDate" required type="date" className={fieldClass}/></Field>
             </div>
             <Field label="Catatan (opsional)"><textarea name="notes" rows={2} className={fieldClass}/></Field>
