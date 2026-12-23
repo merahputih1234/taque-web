@@ -1,30 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 
-export default function GoogleLoginButton() {
+export default function GoogleLoginButton({ callbackError = "" }: { callbackError?: string }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(callbackError);
 
   async function login() {
     setBusy(true);
     setError("");
     try {
-      const result = await signIn("google", { callbackUrl: "/", redirect: false });
+      // For OAuth providers next-auth navigates to Google itself and returns nothing,
+      // so the button stays busy until the page leaves.
+      const result = await signIn("google", { callbackUrl: "/" });
       if (result?.error) {
         setError("Tidak bisa masuk dengan Google. Jika aplikasinya masih dalam mode uji, pastikan emailmu sudah didaftarkan sebagai pengguna uji.");
-      } else if (result?.url) {
-        window.location.assign(result.url);
-      } else {
-        setError("Google belum menyelesaikan proses masuk. Coba lagi.");
+        setBusy(false);
       }
     } catch {
       setError("Tidak bisa masuk dengan Google. Tunggu sebentar, lalu coba lagi.");
-    } finally {
       setBusy(false);
     }
   }
+
+  // Coming back with the browser's Back button restores this page from cache with the button still busy.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false); };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   return (
     <div className="w-full">

@@ -3,12 +3,15 @@ import Link from "next/link";
 import AuthShell from "@/components/AuthShell";
 import EmailLoginForm from "@/components/EmailLoginForm";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
+import { googleCallbackError } from "@/lib/google-login-errors";
 import { isGoogleLoginConfigured } from "@/lib/auth-options";
 
 export const instant = false;
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   await headers();
+  const { error } = await searchParams;
+  const callbackError = googleCallbackError(typeof error === "string" ? error : undefined);
   const configured = isGoogleLoginConfigured();
   const credentialsConfigured = Boolean(process.env.NEXTAUTH_SECRET?.trim());
 
@@ -36,7 +39,7 @@ export default async function LoginPage() {
         )}
         {configured && <div className="flex items-center gap-3 text-xs font-semibold text-slate-400"><span className="h-px flex-1 bg-blue-100 dark:bg-slate-700" />ATAU<span className="h-px flex-1 bg-blue-100 dark:bg-slate-700" /></div>}
         {configured ? (
-          <GoogleLoginButton />
+          <GoogleLoginButton callbackError={callbackError} />
         ) : (
           <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
             Login Google belum disiapkan. Pengelola perlu mengatur OAuth Google dan alamat callback <code className="break-all">http://localhost:3000/api/auth/callback/google</code>. Langkahnya ada di bagian <b>Login Google</b> pada README.
