@@ -6,6 +6,7 @@ import {
   Activity, ArrowRight, ChevronUp, Database, Megaphone, MemoryStick, MessageSquareText, Pencil, ReceiptText,
   RefreshCw, Save, Search, Send, Settings2, ShieldAlert, Users,
 } from "lucide-react";
+import AnnouncementTemplatePicker from "@/components/AnnouncementTemplatePicker";
 import { formatAppDate } from "@/lib/datetime";
 import {
   Alert, Badge, Card, CardHeader, EmptyState, Field, Page, PageHeader, Segmented, Skeleton, StatTile, Switch,
@@ -278,6 +279,9 @@ export default function AdminPanel() {
       setWhatsappError("Pilih setidaknya satu penerima dari daftar akun yang memiliki WhatsApp tertaut.");
       return;
     }
+    if (/\[[^\]]+\]/.test(whatsappMessage) && !window.confirm("Pesan masih berisi teks dalam [kurung siku] dari template. Tetap kirim apa adanya?")) {
+      return;
+    }
     if (!window.confirm(`Kirim pengumuman WhatsApp ke ${recipientIds.length} akun terpilih? Pesan akan langsung dikirim dan tidak dapat ditarik kembali.`)) {
       return;
     }
@@ -426,6 +430,7 @@ export default function AdminPanel() {
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
           <Card as="form" id="whatsapp-announcement" onSubmit={(event: FormEvent<HTMLFormElement>) => void sendWhatsAppAnnouncement(event)} className="lg:col-span-2">
             <CardHeader title="Pengumuman WhatsApp" icon={Send} description="Pesan dikirim langsung oleh Dyna ke akun terpilih dan tidak bisa ditarik kembali."/>
+            <AnnouncementTemplatePicker message={whatsappMessage} onUse={setWhatsappMessage} disabled={whatsappBusy}/>
             <Field label="Isi pesan" hint={`${whatsappMessage.length}/1000 karakter. Pesan diawali sapaan “Halo <nama>!”.`}>
               <textarea value={whatsappMessage} onChange={(event) => setWhatsappMessage(event.target.value)} maxLength={1000} rows={7} required placeholder="Tulis pesan yang ingin kamu kirim..." className={`${fieldClass} resize-y`}/>
             </Field>

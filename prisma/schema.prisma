@@ -151,24 +151,34 @@ model SiteContent {
   @@map("site_content")
 }
 
+model WhatsAppAnnouncementTemplate {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("whatsapp_announcement_templates")
+}
+
 model WhatsAppChannelSetting {
-  id                         String   @id @default("global")
-  dailyRecapsEnabled         Boolean  @default(true)
-  channelDailyRecapEnabled   Boolean  @default(false) @map("dailyRecapEnabled")
-  dailyRecapPhone            String?
-  channelUrl                 String?
-  welcomeEnabled             Boolean  @default(true)
-  creditRemindersEnabled     Boolean  @default(true)
-  recurringRemindersEnabled  Boolean  @default(true)
-  weeklyRecapEnabled         Boolean  @default(true)
-  targetRemindersEnabled     Boolean  @default(true)
-  targetDailyRecapEnabled    Boolean  @default(true)
-  targetDailyRecapTime       String   @default("21:00")
-  monthEndRecapEnabled       Boolean  @default(false)
-  channelPromotionsEnabled   Boolean  @default(false)
-  channelPromotionTime       String   @default("09:00")
-  announcementsEnabled       Boolean  @default(true)
-  updatedAt                  DateTime @updatedAt
+  id                        String   @id @default("global")
+  dailyRecapsEnabled        Boolean  @default(true)
+  channelDailyRecapEnabled  Boolean  @default(false) @map("dailyRecapEnabled")
+  dailyRecapPhone           String?
+  channelUrl                String?
+  welcomeEnabled            Boolean  @default(true)
+  creditRemindersEnabled    Boolean  @default(true)
+  recurringRemindersEnabled Boolean  @default(true)
+  weeklyRecapEnabled        Boolean  @default(true)
+  targetRemindersEnabled    Boolean  @default(true)
+  targetDailyRecapEnabled   Boolean  @default(true)
+  targetDailyRecapTime      String   @default("21:00")
+  monthEndRecapEnabled      Boolean  @default(false)
+  channelPromotionsEnabled  Boolean  @default(false)
+  channelPromotionTime      String   @default("09:00")
+  announcementsEnabled      Boolean  @default(true)
+  updatedAt                 DateTime @updatedAt
 
   @@map("whatsapp_channel_settings")
 }
@@ -200,22 +210,22 @@ model ProfilePhoto {
 }
 
 model Transaction {
-  id          String            @id @default(cuid())
-  userId      String
+  id              String            @id @default(cuid())
+  userId          String
   clientRequestId String?
-  type        TransactionType
-  category    String
-  amount      Decimal           @db.Decimal(15, 2)
-  date        DateTime
-  description String
-  source      TransactionSource @default(MANUAL)
-  receiptUrl  String?
-  isRead      Boolean           @default(false)
-  createdAt   DateTime          @default(now())
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type            TransactionType
+  category        String
+  amount          Decimal           @db.Decimal(15, 2)
+  date            DateTime
+  description     String
+  source          TransactionSource @default(MANUAL)
+  receiptUrl      String?
+  isRead          Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, date])
   @@unique([userId, clientRequestId])
+  @@index([userId, date])
   @@map("transactions")
 }
 
