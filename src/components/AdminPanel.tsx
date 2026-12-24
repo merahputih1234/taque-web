@@ -7,6 +7,7 @@ import {
   RefreshCw, Save, Search, Send, Settings2, ShieldAlert, Users,
 } from "lucide-react";
 import AnnouncementTemplatePicker from "@/components/AnnouncementTemplatePicker";
+import AnnouncementsAdmin from "@/components/AnnouncementsAdmin";
 import { formatAppDate } from "@/lib/datetime";
 import {
   Alert, Badge, Card, CardHeader, EmptyState, Field, Page, PageHeader, Segmented, Skeleton, StatTile, Switch,
@@ -59,10 +60,11 @@ type SiteFeedback = {
   createdAt: string;
 };
 
-type AdminTab = "overview" | "users" | "whatsapp" | "content" | "feedback";
+type AdminTab = "overview" | "users" | "pengumuman" | "whatsapp" | "content" | "feedback";
 const ADMIN_TABS: ReadonlyArray<{ value: AdminTab; label: string }> = [
   { value: "overview", label: "Ringkasan" },
   { value: "users", label: "Akun" },
+  { value: "pengumuman", label: "Pengumuman" },
   { value: "whatsapp", label: "Pengumuman WA" },
   { value: "content", label: "Konten situs" },
   { value: "feedback", label: "Masukan" },
@@ -332,7 +334,7 @@ export default function AdminPanel() {
       <PageHeader
         eyebrow="Admin"
         title="Panel admin"
-        description="Pantau layanan, kelola akun, dan kirim kabar lewat situs atau WhatsApp."
+        description="Pantau layanan, kelola akun, dan kirim kabar lewat aplikasi, situs, atau WhatsApp."
         actions={<Link href="/admin/whatsapp" className={buttonClass("secondary")}><Settings2 size={17}/>Pengaturan WhatsApp</Link>}
       />
 
@@ -360,9 +362,10 @@ export default function AdminPanel() {
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Uptime dan memori diukur dari server yang sedang membuka halaman ini.</p>
           </section>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             {[
               { tab: "users" as const, title: "Kelola akun", text: `${totalUsers.toLocaleString("id-ID")} akun terdaftar`, icon: Users },
+              { tab: "pengumuman" as const, title: "Pengumuman aplikasi", text: "Ke tab Notifikasi dan HP pengguna", icon: Megaphone },
               { tab: "whatsapp" as const, title: "Pengumuman WhatsApp", text: "Kirim pesan ke akun terpilih", icon: Send },
               { tab: "feedback" as const, title: "Masukan pengunjung", text: `${feedbackTotal.toLocaleString("id-ID")} kiriman`, icon: MessageSquareText },
             ].map(({ tab: target, title, text, icon: Icon }) => (
@@ -425,6 +428,8 @@ export default function AdminPanel() {
           </div>
         </Card>
       )}
+
+      {tab === "pengumuman" && <AnnouncementsAdmin/>}
 
       {tab === "whatsapp" && (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">

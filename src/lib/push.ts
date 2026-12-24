@@ -25,22 +25,38 @@ export function isPushConfigured() {
   return firebase() !== null;
 }
 
-/** Sends a data message to every phone of the user. Never throws: a failed push must not fail the request that caused it. */
-export async function sendPush(userId: string, payload: PushPayload): Promise<number> {
-  try {
-    const firebaseApp = firebase();
-    if (!firebaseApp) return 0;
-    const devices = await prismaBase.pushDevice.findMany({ where: { userId }, select: { token: true } });
-    if (!devices.length) return 0;
-    const tokens = devices.map((device) => device.token);
+const MULTICAST_LIMIT = 500;
+
+/** One data message to many phones, 500 per FCM call; uninstalled tokens are forgotten. Returns phones reached. */
+async function sendToTokens(firebaseApp: App, tokens: string[], payload: PushPayload): Promise<number> {
+  let reached = 0;
+  for (let index = 0; index < tokens.length; index += MULTICAST_LIMIT) {
+    const batch = tokens.slice(index, index + MULTICAST_LIMIT);
     const result = await getMessaging(firebaseApp).sendEachForMulticast({
-      tokens,
+      tokens: batch,
       data: pushData(payload),
       android: { priority: payload.type === "sync" ? "normal" : "high" },
     });
-    const dead = deadTokens(tokens, result.responses);
+    const dead = deadTokens(batch, result.responses);
     if (dead.length) await prismaBase.pushDevice.deleteMany({ where: { token: { in: dead } } });
-    return result.successCount;
+    reached += result.successCount;
+  }
+  return reached;
+}
+
+/** Sends a data message to every phone of the user. Never throws: a failed push must not fail the request that caused it. */
+export async function sendPush(userId: string, payload: PushPayload): Promise<number> {
+  return sendPushToUsers([userId], payload);
+}
+
+/** The same message to every phone of these users (an announcement). Never throws. */
+export async function sendPushToUsers(userIds: string[], payload: PushPayload): Promise<number> {
+  try {
+    const firebaseApp = firebase();
+    if (!firebaseApp || !userIds.length) return 0;
+    const devices = await prismaBase.pushDevice.findMany({ where: { userId: { in: userIds } }, select: { token: true } });
+    if (!devices.length) return 0;
+    return await sendToTokens(firebaseApp, devices.map((device) => device.token), payload);
   } catch (error) {
     console.error("[push] gagal mengirim:", error instanceof Error ? error.message : error);
     return 0;

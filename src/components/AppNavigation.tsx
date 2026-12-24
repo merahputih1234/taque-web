@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, CreditCard, Home, PiggyBank, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
+import { Bell, Bot, CreditCard, Home, PiggyBank, ShieldCheck, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
+import { unreadLabel, useUnreadNotices } from "@/components/useUnreadNotices";
 
 const items = [
   { href: "/dompet", label: "Dompet", mobileLabel: "Dompet", icon: Home },
@@ -11,6 +12,8 @@ const items = [
   { href: "/chat", label: "Chat Dyna", mobileLabel: "Chat", icon: Bot },
   { href: "/budget", label: "Budget", mobileLabel: "Budget", icon: SlidersHorizontal },
   { href: "/kredit", label: "Utang & piutang", mobileLabel: "Kredit", icon: CreditCard },
+  // "Notifikasi" does not fit a phone's menu slot; the page itself is titled in full.
+  { href: "/notifikasi", label: "Notifikasi", mobileLabel: "Notif", icon: Bell },
   { href: "/profil", label: "Profil", mobileLabel: "Profil", icon: UserRound },
 ];
 
@@ -20,7 +23,9 @@ const adminItem = { href: "/admin", label: "Admin", mobileLabel: "Admin", icon: 
 export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const desktopItems = isAdmin ? [...items, websiteItem, adminItem] : [...items, websiteItem];
-  const mobileItems = [items[0], items[1], items[3], items[2], items[4], items[5], ...(isAdmin ? [adminItem] : [])];
+  const mobileItems = [items[0], items[1], items[3], items[2], items[4], items[5], items[6], ...(isAdmin ? [adminItem] : [])];
+  const unread = useUnreadNotices(pathname);
+  const badge = (href: string) => (href === "/notifikasi" && unread > 0 ? unreadLabel(unread) : null);
 
   const chatAt = mobileItems.findIndex((item) => item.href === "/chat");
   const renderMobileItem = ({ href, label, mobileLabel, icon: Icon }: (typeof mobileItems)[number]) => {
@@ -30,7 +35,7 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
       <Link
         key={href}
         href={href}
-        aria-label={label}
+        aria-label={badge(href) ? `${label}, ${unread} belum dilihat` : label}
         aria-current={active ? "page" : undefined}
         className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl text-[9px] font-bold transition-colors ${
           featured ? "-translate-y-2 py-0 text-[10px]" : "py-1"
@@ -46,8 +51,13 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
             </span>
           </span>
         ) : (
-          <span className={`grid size-8 place-items-center rounded-xl ${active ? "bg-[#f4f0fd] text-[#26135c] dark:bg-white/10 dark:text-white" : ""}`}>
+          <span className={`relative grid size-8 place-items-center rounded-xl ${active ? "bg-[#f4f0fd] text-[#26135c] dark:bg-white/10 dark:text-white" : ""}`}>
             <Icon size={18} strokeWidth={active ? 2.5 : 2} />
+            {badge(href) && (
+              <span aria-hidden className="absolute -right-1.5 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#e5484d] px-1 text-[9px] font-extrabold leading-none text-white ring-2 ring-white dark:ring-[#1d1242]">
+                {badge(href)}
+              </span>
+            )}
           </span>
         )}
         <span className="truncate">{mobileLabel}</span>
@@ -76,10 +86,16 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
+                aria-label={badge(href) ? `${label}, ${unread} belum dilihat` : undefined}
                 className="taque-sidebar-link flex items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-bold"
               >
                 <Icon size={19} strokeWidth={active ? 2.4 : 2} />
-                {label}
+                <span className="min-w-0 flex-1">{label}</span>
+                {badge(href) && (
+                  <span aria-hidden className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e5484d] px-1.5 text-[11px] font-extrabold text-white">
+                    {badge(href)}
+                  </span>
+                )}
               </Link>
             );
           })}

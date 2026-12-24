@@ -57,5 +57,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/auth|api/mobile/auth|api/mobile/version|api/cron|api/webhooks/wa-bot|_next/static|_next/image|favicon.ico|google6287481124700543\\.html$|taque-logo.jpg|taque-logo.png|taque-mark.png|manifest\\.json$|manifest\\.webmanifest$|sw\\.js$|offline\\.html$|offline\\.js$|icons/taque-180\\.png$|icons/taque-192\\.png$|icons/taque-512\\.png$|models/dyna-robot\\.glb$|models/dyna-robot-v2\\.glb$).*)"],
+  matcher: ["/((?!api/auth|api/mobile/auth|api/mobile/version|api/cron|api/webhooks/wa-bot|_next/static|_next/image|favicon.ico|google6287481124700543\\.html$|taque-logo.jpg|taque-logo.png|taque-mark.png|manifest\\.json$|manifest\\.webmanifest$|sw\\.js$|offline\\.html$|offline\\.js$|icons/taque-180\\.png$|icons/taque-192\\.png$|icons/taque-512\\.png$|models/dyna-robot\\.glb$|models/dyna-robot-v2\\.glb$|models/dyna-celengan-webjs\\.js$|tutorial/).*)"],
 };

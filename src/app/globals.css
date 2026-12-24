@@ -616,6 +616,17 @@ main:not([data-ui]) :is(section, article, aside, form, div)[class*="rounded"].gl
   pointer-events: none;
 }
 
+/* Dyna celengan: the scene frames room for flying coins, so the canvas is drawn larger than the button and centred on it. */
+.dyna-companion-robot {
+  position: relative;
+}
+
+.dyna-celengan-compact {
+  position: absolute;
+  inset: -30% -26% -4%;
+  pointer-events: none;
+}
+
 .dyna-companion-robot:focus-visible,
 .dyna-companion-action:focus-visible {
   outline: 3px solid var(--focus-ring);

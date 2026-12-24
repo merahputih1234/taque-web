@@ -66,6 +66,16 @@ enum NotificationType {
   SAVINGS_AUTO
 }
 
+/// What an entry in the user's Notifikasi tab is about.
+enum AppNotificationKind {
+  ANNOUNCEMENT
+  TRANSACTION
+  SAVINGS
+  TARGET
+  CREDIT
+  BUDGET
+}
+
 enum AccountChallengeType {
   PASSWORD_RESET
   EMAIL_CHANGE
@@ -122,6 +132,7 @@ model User {
   dailyCheckIns              DailyCheckIn[]
   mobileSessions             MobileSession[]
   pushDevices                PushDevice[]
+  appNotifications           AppNotification[]
 
   @@map("users")
 }
@@ -396,6 +407,42 @@ model Notification {
 
   @@index([userId, scheduledFor])
   @@map("notifications")
+}
+
+/// One entry in a user's Notifikasi tab (web and app), also sent to their phones.
+model AppNotification {
+  id        String              @id @default(cuid())
+  userId    String
+  kind      AppNotificationKind
+  title     String
+  body      String
+  /// Where tapping it goes: dompet, target, kredit, budget or notifikasi.
+  target    String?
+  /// The row it came from (transaction, savings log, credit, goal, announcement).
+  refId     String?
+  /// Scheduled reminders carry one, so a reminder is sent once.
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime            @default(now())
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([refId])
+  @@map("app_notifications")
+}
+
+/// An announcement from Admin TaQue, copied into every user's Notifikasi tab.
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  sentTo    Int      @default(0)
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("announcements")
 }
 
 model BudgetLimit {

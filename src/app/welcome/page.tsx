@@ -1,10 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, Bell, FileText, MessageCircle, Receipt, ScanLine, Split, TrendingUp, Wallet } from "lucide-react";
+import {
+  ArrowRight, Bell, BellRing, FileText, Globe, MessageCircle, Receipt, ScanLine, SlidersHorizontal, Smartphone, Split, TrendingUp,
+} from "lucide-react";
 import DynaStage from "@/components/DynaStage";
 import FeedbackForm from "@/components/FeedbackForm";
 import ChatDemo from "./ChatDemo";
+import TutorialSteps from "./TutorialSteps";
 import { AndroidDownload } from "./AndroidDownload";
 import styles from "./welcome.module.css";
 
@@ -13,7 +16,7 @@ const dashboardHref = "/login?callbackUrl=%2F";
 const strip = [
   { icon: MessageCircle, color: "#4b2a8f", title: "Catat secepat chat", detail: "Bahasa sehari-hari lewat Dyna AI." },
   { icon: ScanLine, color: "#17aeb4", title: "Foto struk, cek dulu", detail: "Periksa sebelum disimpan." },
-  { icon: Bell, color: "#f59a2a", title: "Ingat jatuh tempo", detail: "Pengingat lewat Bot WhatsApp." },
+  { icon: BellRing, color: "#f59a2a", title: "Notifikasi di HP", detail: "Catatan, pengingat, dan pengumuman." },
 ];
 
 const features = [
@@ -21,79 +24,92 @@ const features = [
     icon: Receipt,
     color: "#17aeb4",
     title: "Dompet & ringkasan",
-    description: "Lihat pemasukan dan pengeluaran hari ini, minggu ini, bulan ini, atau semua catatan.",
+    description: "Total kekayaan, pemasukan, dan pengeluaran hari ini, minggu ini, bulan ini, atau semua catatan.",
   },
   {
     icon: TrendingUp,
     color: "#4b2a8f",
     title: "Tabungan & target",
-    description: "Atur beberapa tujuan, lihat saran tabungan harian, lalu setor atau tarik dengan tombol MAX.",
+    description: "Atur beberapa tujuan, ikuti saran setoran harian, lalu setor atau tarik kapan saja.",
+  },
+  {
+    icon: SlidersHorizontal,
+    color: "#f59a2a",
+    title: "Budget dengan peringatan",
+    description: "Pasang batas harian atau per kategori. TaQue memberi tahu sebelum batasnya terlewati.",
   },
   {
     icon: Split,
     color: "#f26b4f",
     title: "Kredit & split bill",
-    description: "Catat utang dan piutang, bagi tagihan bersama teman, dan pantau sisa pembayarannya.",
+    description: "Catat utang dan piutang, bagi tagihan bersama teman, dan dapat pengingat jatuh tempo.",
   },
   {
     icon: Bell,
-    color: "#f59a2a",
-    title: "Pengingat jatuh tempo",
-    description: "Cicilan dan tagihan diingatkan lewat Bot WhatsApp sebelum terlambat.",
+    color: "#17aeb4",
+    title: "Notifikasi & pengumuman",
+    description: "Setiap catatan, setoran, pembayaran, dan kabar dari Admin TaQue terkumpul di satu tab dan muncul di HP.",
   },
   {
     icon: FileText,
     color: "#26135c",
-    title: "Laporan PDF multi-halaman",
+    title: "Laporan PDF",
     description: "Unduh ringkasan, kategori, dan riwayat transaksi untuk disimpan atau dibagikan.",
   },
 ];
 
-const steps = [
+const channels = [
   {
-    title: "Buka dan cek saldo",
-    description: "Buka dashboard untuk melihat saldo, tabungan, dan tagihan yang sebentar lagi jatuh tempo.",
+    icon: Smartphone,
+    title: "Aplikasi Android",
+    lead: "Paling lengkap untuk dipakai sehari-hari.",
+    items: ["Notifikasi dan pengingat langsung di HP", "Widget saldo dan target di layar utama", "Scan struk dengan kamera", "Alarm pengingat bila belum mencatat hari ini"],
+    tone: "app",
+    color: "#f59a2a",
   },
   {
-    title: "Catat dengan gaya kamu",
-    description: "Gunakan Dyna AI, scan struk OCR, atau input manual. Periksa dan konfirmasi nominalnya.",
+    icon: Globe,
+    title: "Web TaQue",
+    lead: "Ruang lega untuk melihat detail dan merencanakan.",
+    items: ["Analisis dan riwayat transaksi", "Kelola split bill, cicilan, dan target", "Unduh laporan PDF", "Tab Notifikasi yang sama dengan aplikasi"],
+    tone: "web",
+    color: "#26135c",
   },
   {
-    title: "Pantau target dan rekap",
-    description: "Pantau perkembangan tabungan dan cek rekap harian saat kamu membutuhkannya.",
+    icon: MessageCircle,
+    title: "Bot WhatsApp",
+    lead: "Jalan pintas untuk mencatat dari chat.",
+    items: ["Kirim catatan transaksi singkat", "Cek rekap tanpa membuka aplikasi", "Terima pengingat jatuh tempo", "Dapatkan rekap harian pengeluaran"],
+    tone: "wa",
+    color: "#26135c",
   },
-];
-
-const webItems = [
-  "Analisis visual dan riwayat transaksi",
-  "Kelola split bill, cicilan, dan target celengan",
-  "Setor atau tarik tabungan dengan tombol MAX",
-  "Unduh laporan PDF multi-halaman",
-];
-
-const waItems = [
-  "Kirim catatan transaksi singkat",
-  "Cek rekap tanpa membuka dashboard",
-  "Terima pengingat jatuh tempo",
-  "Dapatkan rekap harian pengeluaran",
-];
+] as const;
 
 const faqs = [
   {
-    question: "Apakah hasil Scan Struk OCR langsung mengubah saldo?",
-    answer: "Tidak. Kamu bisa memeriksa jumlah dan kategorinya dulu sebelum menyimpan transaksi.",
+    question: "Apakah TaQue gratis?",
+    answer: "Ya. Pencatatan, target tabungan, budget, kredit, notifikasi, dan laporan bisa dipakai tanpa biaya.",
   },
   {
-    question: "Apakah data lama di aplikasi TaQue tetap relevan?",
-    answer: "Ya. Dompet, tabungan, utang/piutang, dan riwayat tetap tersedia di TaQue Web.",
+    question: "Kenapa muncul peringatan saat memasang aplikasinya?",
+    answer:
+      "TaQue belum hadir di Play Store, jadi Android meminta izin memasang dari sumber ini. Unduh hanya dari tombol resmi di halaman ini, lalu izinkan sekali saat diminta.",
+  },
+  {
+    question: "Apakah data di aplikasi, web, dan WhatsApp sama?",
+    answer: "Sama. Satu akun dipakai di ketiganya, dan catatan dari mana pun langsung tersinkron.",
+  },
+  {
+    question: "Apakah hasil foto struk langsung mengubah saldo?",
+    answer: "Tidak. Kamu memeriksa jumlah dan kategorinya dulu sebelum transaksi disimpan.",
+  },
+  {
+    question: "Bisakah notifikasi diatur?",
+    answer: "Bisa. Izin notifikasi diatur dari pengaturan HP, dan pengingat harian bisa dinyalakan atau dimatikan di halaman Profil.",
   },
   {
     question: "Siapa yang bisa melihat data keuanganku?",
-    answer: "Data dipisahkan per akun. Masukan yang kamu kirim di halaman ini hanya tampil di panel admin.",
-  },
-  {
-    question: "Bagaimana keamanan API key dan webhook?",
-    answer: "Kunci akses integrasi disimpan di server, bukan ditampilkan di browser.",
+    answer: "Hanya kamu. Data dipisahkan per akun, dan masukan yang kamu kirim di halaman ini hanya dibaca tim TaQue.",
   },
 ];
 
@@ -116,8 +132,8 @@ export default function WelcomePage() {
           </Link>
           <nav aria-label="Navigasi halaman sambutan" className={styles.nav}>
             <a href="#fitur">Fitur</a>
-            <a href="#cara-kerja">Cara kerja</a>
-            <a href="#web-dan-wa">Web & WhatsApp</a>
+            <a href="#tutorial">Tutorial</a>
+            <a href="#aplikasi">Aplikasi</a>
             <a href="#faq">FAQ</a>
             <a href="#masukan">Masukan</a>
           </nav>
@@ -136,27 +152,28 @@ export default function WelcomePage() {
         <div className={`${styles.inner} ${styles.heroGrid}`}>
           <div>
             <span className={styles.pill}>
-              <i aria-hidden /> Terhubung ke Bot WhatsApp & Dyna AI
+              <i aria-hidden /> Baru: notifikasi & pengumuman langsung ke HP
             </span>
             <h1>
               Catat & kelola tabungan <em>lebih pintar.</em>
             </h1>
             <p className={styles.lede}>
-              Catat transaksi sendiri, lewat chat Dyna, atau dari foto struk. Pantau tabungan dan tagihan di satu
-              tempat, lalu terima pengingat lewat WhatsApp.
+              Catat lewat chat Dyna, foto struk, atau input manual. Pantau tabungan, budget, dan tagihan di aplikasi Android
+              maupun web, lalu terima notifikasinya langsung di HP.
             </p>
             <div className={styles.cta}>
-              <Link href="/register" className={`${styles.btn} ${styles.btnOrange}`}>
-                Mulai menabung sekarang <ArrowRight size={18} aria-hidden />
-              </Link>
-              <Link href={dashboardHref} className={`${styles.btn} ${styles.btnGhost}`}>
-                Masuk ke dashboard
+              <Suspense fallback={null}>
+                <AndroidDownload tone="hero" label="Unduh aplikasi Android" />
+              </Suspense>
+              <Link href="/register" className={`${styles.btn} ${styles.btnGhost}`}>
+                Pakai versi web <ArrowRight size={18} aria-hidden />
               </Link>
             </div>
-            <Suspense fallback={null}>
-              <AndroidDownload tone="light" />
-            </Suspense>
+            <p className={styles.signin}>
+              Sudah punya akun? <Link href={dashboardHref}>Masuk di sini</Link>
+            </p>
             <div className={styles.trust}>
+              <span>Gratis</span>
               <span>Data terpisah per akun</span>
               <span>Konfirmasi sebelum mencatat</span>
             </div>
@@ -164,16 +181,27 @@ export default function WelcomePage() {
 
           <div className={styles.stage}>
             <DynaStage
+              model="celengan"
               className={styles.robotWrap}
               bubbleClassName={styles.bubble}
               robotClassName={styles.robot}
               hint="Ketuk Dyna untuk tips · geser untuk memutar"
               hintClassName={styles.hint}
             />
+            <div className={styles.toast} aria-hidden>
+              <Image src="/taque-mark.png" alt="" width={36} height={36} />
+              <span>
+                <b>Pengeluaran Rp 15.000 tercatat</b>
+                <small>Makan · Bakso · lewat Dyna</small>
+              </span>
+            </div>
             <div className={styles.phone} aria-hidden>
               <div className={styles.phoneTop}>
                 <span>Halo, Rani 👋</span>
-                <Image src="/taque-mark.png" alt="" width={44} height={44} />
+                <span className={styles.phoneBell}>
+                  <Bell size={13} />
+                  <i>2</i>
+                </span>
               </div>
               <div className={styles.ph}>
                 <div className={styles.k}>Total kekayaan</div>
@@ -187,9 +215,9 @@ export default function WelcomePage() {
                 <div className={styles.k}>68% · Rp 3,4 jt dari 5 jt</div>
               </div>
               <div className={styles.chatMini}>
-                <div className={styles.u}>tgl 8 beli baso 15k</div>
+                <div className={styles.u}>beli bakso 15rb</div>
                 <div className={styles.r}>
-                  Pengeluaran <b>Rp 15.000</b> · Makanan
+                  Pengeluaran <b>Rp 15.000</b> · Makan
                 </div>
               </div>
             </div>
@@ -214,11 +242,26 @@ export default function WelcomePage() {
         </div>
       </section>
 
+      <section id="tutorial" className={`${styles.band} ${styles.soft}`} style={{ scrollMarginTop: 72 }}>
+        <div className={styles.inner}>
+          <span className={styles.eyebrow}>Tutorial singkat</span>
+          <h2>Mulai pakai TaQue dalam enam langkah.</h2>
+          <p className={styles.lede}>Dari mengunduh aplikasi sampai menerima notifikasi pertama. Ikuti langkahnya satu per satu.</p>
+          <TutorialSteps
+            download={
+              <Suspense fallback={null}>
+                <AndroidDownload tone="deep" />
+              </Suspense>
+            }
+          />
+        </div>
+      </section>
+
       <section id="fitur" className={styles.band} style={{ scrollMarginTop: 72 }}>
         <div className={styles.inner}>
           <span className={styles.eyebrow}>Semua terhubung</span>
           <h2>Biar catatan uangmu nggak tercecer.</h2>
-          <p className={styles.lede}>Transaksi harian, tagihan, dan tujuan tabungan tersimpan di tempat yang sama.</p>
+          <p className={styles.lede}>Transaksi harian, tagihan, budget, dan tujuan tabungan tersimpan di tempat yang sama.</p>
 
           <div className={styles.feat}>
             <div className={styles.demo}>
@@ -244,59 +287,33 @@ export default function WelcomePage() {
         </div>
       </section>
 
-      <section id="cara-kerja" className={`${styles.band} ${styles.soft}`} style={{ scrollMarginTop: 72 }}>
+      <section id="aplikasi" className={`${styles.band} ${styles.soft}`} style={{ scrollMarginTop: 72 }}>
         <div className={styles.inner}>
-          <span className={styles.eyebrow}>Mulai dengan sederhana</span>
-          <h2>Tiga langkah menuju keuangan yang lebih tertata.</h2>
-          <ol className={styles.steps}>
-            {steps.map(({ title, description }) => (
-              <li key={title} className={styles.step}>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </li>
+          <span className={styles.eyebrow}>Satu akun, tiga cara</span>
+          <h2>Pakai di HP, di laptop, atau lewat WhatsApp.</h2>
+          <p className={styles.lede}>Datanya sama di mana pun. Catat dari satu tempat, lihat hasilnya di tempat lain.</p>
+          <div className={styles.three}>
+            {channels.map(({ icon: Icon, title, lead, items, tone, color }) => (
+              <div key={title} className={`${styles.pane} ${tone === "app" ? styles.paneApp : tone === "web" ? styles.paneWeb : styles.paneWa}`}>
+                <div className={styles.paneHead}>
+                  <span className={styles.hexIcon} style={{ background: color, color: tone === "app" ? "#2b1600" : "#fff" }}>
+                    <Icon size={22} aria-hidden />
+                  </span>
+                  <h3>{title}</h3>
+                </div>
+                <p>{lead}</p>
+                <ul>
+                  {items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ol>
-        </div>
-      </section>
-
-      <section id="web-dan-wa" className={styles.band} style={{ scrollMarginTop: 72 }}>
-        <div className={styles.inner}>
-          <span className={styles.eyebrow}>Pilih cara yang pas</span>
-          <h2>Kelola lewat web, catat cepat lewat WhatsApp.</h2>
-          <div className={styles.two}>
-            <div className={`${styles.pane} ${styles.paneWeb}`}>
-              <div className={styles.paneHead}>
-                <span className={styles.hexIcon} style={{ background: "#26135c" }}>
-                  <Wallet size={22} aria-hidden />
-                </span>
-                <h3>Web TaQue</h3>
-              </div>
-              <p>Ruang lengkap untuk melihat detail dan mengatur rencana keuangan.</p>
-              <ul>
-                {webItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-            <div className={`${styles.pane} ${styles.paneWa}`}>
-              <div className={styles.paneHead}>
-                <span className={styles.hexIcon} style={{ background: "#26135c" }}>
-                  <MessageCircle size={22} aria-hidden />
-                </span>
-                <h3>Bot WhatsApp</h3>
-              </div>
-              <p>Jalan pintas untuk mencatat dan mendapat pengingat dari chat.</p>
-              <ul>
-                {waItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
           </div>
         </div>
       </section>
 
-      <section className={`${styles.band} ${styles.soft}`}>
+      <section className={styles.band}>
         <div className={`${styles.inner} ${styles.split}`}>
           <div id="faq" className={styles.faq} style={{ scrollMarginTop: 96 }}>
             <span className={styles.eyebrow}>FAQ</span>
@@ -314,7 +331,7 @@ export default function WelcomePage() {
             <span className={styles.eyebrow}>Kami mau mendengar</span>
             <h2>Ada masukan atau saran?</h2>
             <p className={styles.lede}>
-              Ceritakan pengalamanmu memakai TaQue. Kiriman ini hanya tampil di panel admin, bukan di halaman publik.
+              Ceritakan pengalamanmu memakai TaQue. Kiriman ini hanya dibaca tim TaQue, tidak tampil di halaman publik.
             </p>
             <FeedbackForm />
           </div>
@@ -326,12 +343,12 @@ export default function WelcomePage() {
           <h2>Mau mulai lebih rapi mengatur uang?</h2>
           <p>Catat satu transaksi dulu. Selebihnya bisa kamu atur pelan-pelan di TaQue bersama Dyna.</p>
           <div className={styles.finalActions}>
-            <Link href="/register" className={`${styles.btn} ${styles.btnDeep}`}>
-              Buat akun gratis <ArrowRight size={18} aria-hidden />
-            </Link>
             <Suspense fallback={null}>
               <AndroidDownload tone="deep" />
             </Suspense>
+            <Link href="/register" className={`${styles.btn} ${styles.btnDeep}`}>
+              Buat akun gratis <ArrowRight size={18} aria-hidden />
+            </Link>
           </div>
         </div>
       </section>
@@ -350,7 +367,7 @@ export default function WelcomePage() {
             <Link href="/ketentuan-penggunaan">Ketentuan Penggunaan</Link>
             <a href="#masukan">Kirim masukan</a>
           </nav>
-          <p>© TaQue · Integrasi Dyna AI & Bot WhatsApp</p>
+          <p>© TaQue · Catat, menabung, dan pantau bareng Dyna</p>
         </div>
       </footer>
     </main>

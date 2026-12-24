@@ -3,18 +3,22 @@ import { getAppDateKey, getAppDayRange, getAppTimeKey } from "@/lib/datetime";
 import { prismaBase } from "@/lib/prisma-base";
 import { isPushConfigured, sendPush } from "@/lib/push";
 import { REMINDER_MESSAGE, reminderDue } from "@/lib/push-rules";
+import { noticeScanDue } from "@/lib/notice-rules";
+import { scanScheduledNotices } from "@/lib/notices";
 
 /**
  * Run every minute. At each user's reminder time (WIB), phones of users who recorded nothing
  * and did not reply "nihil" today get "Belum ada catatan hari ini" — once per day.
+ * On the hour from 08.00 to 20.00 it also adds credit due and target date reminders to the Notifikasi tab.
  */
 export async function POST(request: NextRequest) {
   if (request.headers.get("x-cron-secret") !== process.env.CRON_SECRET) return NextResponse.json({ error: "Cron secret tidak valid." }, { status: 401 });
-  if (!isPushConfigured()) return NextResponse.json({ ok: true, reminded: 0, skipped: "push_not_configured" });
 
   const now = new Date();
   const todayKey = getAppDateKey(now);
   const timeKey = getAppTimeKey(now);
+  const notices = noticeScanDue(timeKey) ? await scanScheduledNotices(now, { cleanup: timeKey === "08:00" }) : null;
+  if (!isPushConfigured()) return NextResponse.json({ ok: true, reminded: 0, notices, skipped: "push_not_configured" });
   const { start, end } = getAppDayRange(now);
   const candidates = await prismaBase.user.findMany({
     where: {
@@ -39,5 +43,5 @@ export async function POST(request: NextRequest) {
     if (!claimed.count) continue;
     if (await sendPush(user.id, { type: "reminder", target: "record", ...REMINDER_MESSAGE })) reminded += 1;
   }
-  return NextResponse.json({ ok: true, reminded });
+  return NextResponse.json({ ok: true, reminded, notices });
 }

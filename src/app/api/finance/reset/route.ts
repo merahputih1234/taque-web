@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
       const savingsGoals = await tx.savingsGoal.deleteMany({ where: { userId: user.id } });
       const budgetLimits = await tx.budgetLimit.deleteMany({ where: { userId: user.id } });
       const notifications = await tx.notification.deleteMany({ where: { userId: user.id } });
+      // Notifikasi entries about the deleted money data go too; announcements from Admin TaQue stay.
+      await tx.appNotification.deleteMany({ where: { userId: user.id, kind: { not: "ANNOUNCEMENT" } } });
       const recurringExpenses = await tx.recurringExpense.deleteMany({ where: { userId: user.id } });
 
       await tx.user.update({

@@ -73,7 +73,16 @@ export function createSyncScheduler(send: (userId: string) => void | Promise<voi
   };
 }
 
-export type PushPayload = { type: "sync" | "budget" | "reminder"; title?: string; body?: string; target?: "record" | "budget" };
+/** "notice" is an entry of the Notifikasi tab (id, kind and target of the entry); app 1.5.x ignores it. urgent is "1" for dated reminders. */
+export type PushPayload = {
+  type: "sync" | "budget" | "reminder" | "notice";
+  title?: string;
+  body?: string;
+  target?: string;
+  kind?: string;
+  id?: string;
+  urgent?: string;
+};
 
 /** FCM data values must be strings; empty fields are left out. */
 export function pushData(payload: PushPayload): Record<string, string> {

@@ -3,6 +3,8 @@ import { getAppDateKey, getAppDayRange, getAppMonthRange } from "@/lib/datetime"
 import { prismaBase } from "@/lib/prisma-base";
 import { sendPush } from "@/lib/push";
 import { budgetCrossings, budgetMessage, createSyncScheduler, userIdFromWrite } from "@/lib/push-rules";
+import { budgetNotice, creditCreatedNotice, creditPaymentNotice, goalCreatedNotice, savingsNotices, transactionNotice } from "@/lib/notice-rules";
+import { deliverNotice, forgetNotices, queueNotices } from "@/lib/notices";
 
 const WRITES = new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "upsert", "delete", "deleteMany"]);
 
@@ -58,7 +60,9 @@ async function alertBudget(row: CreatedTransaction) {
     categoryBefore: Number(categorySpent?._sum.amount ?? 0),
   });
   for (const crossing of crossings) {
-    await sendPush(row.userId, { type: "budget", target: "budget", ...budgetMessage(crossing) });
+    // The tab entry carries no push of its own: type "budget" is what app 1.5.x already shows.
+    const entry = await deliverNotice(row.userId, budgetNotice(crossing, now), { refId: row.id, push: false });
+    if (entry) await sendPush(row.userId, { type: "budget", target: "budget", ...budgetMessage(crossing) });
   }
 }
 
@@ -70,6 +74,72 @@ function isFullTransaction(value: unknown): value is CreatedTransaction {
 function after(work: () => Promise<void>) {
   // Runs once the write has returned; inside $transaction the push may arrive just before commit, and the app's refresh still sees it after its own request.
   setTimeout(() => { void work().catch((error) => console.error("[push] hook:", error instanceof Error ? error.message : error)); }, 0);
+}
+
+const idOf = (value: unknown) => (value && typeof value === "object" && typeof (value as { id?: unknown }).id === "string" ? (value as { id: string }).id : null);
+
+/** Notifikasi entries for a write, read back once it has committed (a rolled-back row yields nothing). */
+function noticeFor(model: string, operation: string, result: unknown) {
+  const id = idOf(result);
+  if (!id) return;
+  if (model === "transaction" && operation === "delete") {
+    void forgetNotices(id).catch((error) => console.error("[notice] hapus:", error instanceof Error ? error.message : error));
+    return;
+  }
+  if (operation !== "create") return;
+  if (model === "transaction") {
+    queueNotices(async () => {
+      const row = await prismaBase.transaction.findUnique({
+        where: { id },
+        select: { userId: true, type: true, category: true, amount: true, description: true, source: true, assetTransfer: { select: { asset: { select: { name: true } } } } },
+      });
+      if (!row) return null;
+      const draft = transactionNotice({
+        type: row.type, category: row.category, amount: Number(row.amount), description: row.description, source: row.source,
+        assetName: row.assetTransfer?.asset.name ?? null,
+      });
+      return draft ? [{ userId: row.userId, draft, refId: id }] : [];
+    });
+  } else if (model === "savingsLog") {
+    queueNotices(async () => {
+      const log = await prismaBase.savingsLog.findUnique({
+        where: { id },
+        select: { type: true, amount: true, notes: true, goal: { select: { id: true, userId: true, name: true, currentAmount: true, targetAmount: true } } },
+      });
+      if (!log) return null;
+      return savingsNotices({
+        goalId: log.goal.id, goalName: log.goal.name, type: log.type, amount: Number(log.amount),
+        current: Number(log.goal.currentAmount), target: Number(log.goal.targetAmount), notes: log.notes,
+      }).map((draft) => ({ userId: log.goal.userId, draft, refId: id }));
+    });
+  } else if (model === "creditPayment") {
+    queueNotices(async () => {
+      const payment = await prismaBase.creditPayment.findUnique({
+        where: { id },
+        select: { amount: true, credit: { select: { userId: true, type: true, title: true, personName: true, paidAmount: true, totalAmount: true } } },
+      });
+      if (!payment) return null;
+      const { credit } = payment;
+      const draft = creditPaymentNotice({
+        type: credit.type, title: credit.title, personName: credit.personName, amount: Number(payment.amount),
+        paid: Number(credit.paidAmount), total: Number(credit.totalAmount),
+      });
+      return [{ userId: credit.userId, draft, refId: id }];
+    });
+  } else if (model === "credit") {
+    queueNotices(async () => {
+      const credit = await prismaBase.credit.findUnique({ where: { id }, select: { userId: true, type: true, title: true, personName: true, totalAmount: true, dueDate: true } });
+      if (!credit) return null;
+      const draft = creditCreatedNotice({ type: credit.type, title: credit.title, personName: credit.personName, total: Number(credit.totalAmount), dueDate: credit.dueDate });
+      return [{ userId: credit.userId, draft, refId: id }];
+    });
+  } else if (model === "savingsGoal") {
+    queueNotices(async () => {
+      const goal = await prismaBase.savingsGoal.findUnique({ where: { id }, select: { userId: true, name: true, targetAmount: true, targetDate: true } });
+      if (!goal) return null;
+      return [{ userId: goal.userId, draft: goalCreatedNotice({ name: goal.name, target: Number(goal.targetAmount), targetDate: goal.targetDate }), refId: id }];
+    });
+  }
 }
 
 /** Every write to the user's money data, from any route or the WhatsApp webhook, sends one live-sync push. */
@@ -85,11 +155,12 @@ export function withLiveSync(base: PrismaClient) {
             await alertBudget(result as CreatedTransaction);
           }
         });
+        noticeFor(model, operation, result);
       }
       return result;
     },
   });
-  const child = (parent: Parent, key: string) => ({
+  const child = (parent: Parent, key: string, model: "savingsLog" | "creditPayment" | "assetTransfer") => ({
     async $allOperations({ operation, args, query }: { operation: string; args: unknown; query: (args: unknown) => Promise<unknown> }) {
       const result = await query(args);
       if (WRITES.has(operation)) {
@@ -97,6 +168,7 @@ export function withLiveSync(base: PrismaClient) {
           const userId = await userIdFromParent(parent, args, Array.isArray(result) ? result[0] : result, key);
           if (userId) scheduleSync(userId);
         });
+        noticeFor(model, operation, result);
       }
       return result;
     },
@@ -109,9 +181,9 @@ export function withLiveSync(base: PrismaClient) {
       credit: own("credit"),
       asset: own("asset"),
       budgetLimit: own("budgetLimit"),
-      savingsLog: child("savingsGoal", "goalId"),
-      creditPayment: child("credit", "creditId"),
-      assetTransfer: child("asset", "assetId"),
+      savingsLog: child("savingsGoal", "goalId", "savingsLog"),
+      creditPayment: child("credit", "creditId", "creditPayment"),
+      assetTransfer: child("asset", "assetId", "assetTransfer"),
     },
   });
 }

@@ -984,14 +984,7 @@
   }
 }
 
-/* Web & WhatsApp */
-.two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  margin-top: 40px;
-}
-
+/* Aplikasi, web & WhatsApp */
 .pane {
   position: relative;
   overflow: hidden;
@@ -1059,11 +1052,7 @@
   border-color: var(--deep);
 }
 
-@media (max-width: 760px) {
-  .two {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+
 
 /* FAQ + masukan */
 .split {
@@ -1282,5 +1271,610 @@
 @media (prefers-reduced-motion: reduce) {
   .apk {
     transition: none;
+  }
+}
+
+/* Hero: unduhan utama, tautan masuk, notifikasi contoh */
+.apkHero {
+  min-height: 56px;
+  margin-top: 0;
+  padding: 10px 22px 10px 16px;
+  background: var(--orange);
+  box-shadow: 0 14px 28px -14px rgba(245, 154, 42, 0.8);
+  color: #2b1600;
+}
+
+.apkHero:hover {
+  background: #ffab45;
+}
+
+.apkHero small {
+  opacity: 0.8;
+}
+
+.signin {
+  margin-top: 16px;
+  color: #cfc3f0;
+  font-size: 15px;
+}
+
+.signin a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 3px;
+}
+
+.signin a:hover {
+  text-decoration-color: #fff;
+}
+
+.toast {
+  position: absolute;
+  top: 2%;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  width: min(270px, 70vw);
+  align-items: center;
+  gap: 10px;
+  border-radius: 18px;
+  padding: 10px 14px 10px 10px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1f1240;
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.55);
+  animation: toastIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s both;
+}
+
+.toast img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.toast span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.toast b {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.toast small {
+  margin-top: 2px;
+  color: #5b5078;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.phoneBell {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 8px;
+  background: #ece6f8;
+  color: #4b2a8f;
+}
+
+.phoneBell i {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: grid;
+  min-width: 15px;
+  height: 15px;
+  place-items: center;
+  border-radius: 999px;
+  padding: 0 3px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px #f6f3fd;
+}
+
+@media (max-width: 940px) {
+  .toast {
+    top: 64px;
+  }
+}
+
+@media (max-width: 600px) {
+  .toast {
+    display: none;
+  }
+}
+
+/* Tutorial */
+.tutorial {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.75fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 48px);
+  margin-top: 40px;
+}
+
+.tutorialList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorialTab {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  border: 0;
+  border-radius: 18px;
+  padding: 12px 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.tutorialTab:hover {
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+
+.tutorialTab > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.tutorialTab b {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.tutorialTab small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.tutorialTabActive {
+  background: var(--card);
+  box-shadow: 0 14px 30px -22px rgba(38, 19, 92, 0.55), inset 0 0 0 1px var(--line);
+}
+
+.tutorialNumber {
+  display: grid;
+  width: 40px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  background: var(--line);
+  color: var(--ink);
+  font-weight: 800;
+  clip-path: var(--hex);
+}
+
+.tutorialTabActive .tutorialNumber {
+  background: var(--deep);
+  color: #fff;
+}
+
+:global(.dark) .tutorialTabActive .tutorialNumber {
+  background: var(--orange);
+  color: #2b1600;
+}
+
+.tutorialStage {
+  display: grid;
+  grid-template-columns: minmax(0, 270px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 40px);
+  border-radius: 32px;
+  padding: clamp(20px, 3vw, 36px);
+  background: var(--card);
+  box-shadow: 0 30px 60px -40px rgba(38, 19, 92, 0.45), inset 0 0 0 1px var(--line);
+}
+
+.tutorialPhone {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 9 / 19.5;
+  border: 8px solid #120838;
+  border-radius: 38px;
+  background: #f6f3fd;
+  box-shadow: 0 30px 50px -26px rgba(18, 8, 56, 0.7);
+}
+
+.tutorialShot {
+  object-fit: cover;
+  object-position: top;
+  animation: pop 0.35s ease-out;
+}
+
+.tutorialText {
+  min-width: 0;
+}
+
+.tutorialCount {
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tutorialText h3 {
+  margin-top: 8px;
+  font-size: clamp(24px, 2.6vw, 32px);
+}
+
+.tutorialText > p:not(.caption) {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.tutorialText ul {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorialText li {
+  position: relative;
+  padding: 7px 0 7px 30px;
+  font-weight: 600;
+}
+
+.tutorialText li::before {
+  position: absolute;
+  top: 14px;
+  left: 4px;
+  width: 12px;
+  height: 7px;
+  border-bottom: 3px solid var(--orange);
+  border-left: 3px solid var(--orange);
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.tutorialDownload {
+  margin-top: 18px;
+}
+
+.tutorialNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.tutorialBack {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tutorialBack:hover:not(:disabled) {
+  background: var(--soft);
+}
+
+.tutorialBack:disabled,
+.tutorialNav .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Contoh layar unduh & pasang */
+.mockScreen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px;
+  background: #f6f3fd;
+  color: #1f1240;
+  font-size: 12px;
+}
+
+.mockUrl {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: #fff;
+  color: #5b5078;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -8px rgba(38, 19, 92, 0.4);
+}
+
+.mockHero {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: 20px;
+  margin-top: 12px;
+  padding: 18px 12px;
+  background: var(--deep);
+  color: #fff;
+  text-align: center;
+}
+
+.mockHero b {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.mockHero > span {
+  color: #d4c9f3;
+}
+
+.mockHero img {
+  border-radius: 14px;
+  background: #fff;
+}
+
+.mockButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  border-radius: 12px;
+  padding: 9px 12px;
+  background: var(--orange);
+  color: #2b1600 !important;
+  font-weight: 800;
+  animation: tap 2.4s ease-in-out infinite;
+}
+
+@keyframes tap {
+  0%, 70%, 100% {
+    transform: none;
+  }
+  80% {
+    transform: scale(0.94);
+  }
+}
+
+.mockToast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #4b2a8f;
+  box-shadow: 0 10px 24px -14px rgba(38, 19, 92, 0.6);
+  animation: toastIn 0.6s ease-out 0.4s both;
+}
+
+.mockToast span {
+  display: grid;
+  color: #1f1240;
+  line-height: 1.3;
+}
+
+.mockToast small {
+  color: #5b5078;
+}
+
+.mockDim {
+  justify-content: center;
+  background:
+    linear-gradient(rgba(20, 11, 48, 0.55), rgba(20, 11, 48, 0.55)),
+    #f6f3fd;
+}
+
+.mockDialog {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border-radius: 24px;
+  padding: 20px 16px 14px;
+  background: #fff;
+  text-align: center;
+  animation: pop 0.35s ease-out;
+}
+
+.mockDialog img {
+  border-radius: 12px;
+}
+
+.mockDialog b {
+  font-size: 17px;
+}
+
+.mockDialog > span {
+  color: #5b5078;
+}
+
+.mockAllow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: #f4f0fd;
+  color: #4b2a8f;
+  font-weight: 700;
+  text-align: left;
+}
+
+.mockAllow i {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: var(--teal);
+}
+
+.mockAllow i::after {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+
+.mockActions {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  font-weight: 800;
+}
+
+.mockActions span {
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #4b2a8f;
+}
+
+.mockActions .mockPrimary {
+  background: #4b2a8f;
+  color: #fff;
+}
+
+@media (max-width: 980px) {
+  .tutorial {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tutorialList {
+    display: flex;
+    gap: 8px;
+    margin-inline: calc(-1 * max(5vw, 16px));
+    overflow-x: auto;
+    padding: 4px max(5vw, 16px) 8px;
+    scroll-padding-inline: max(5vw, 16px);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .tutorialList li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .tutorialTab {
+    width: auto;
+    padding: 8px 14px 8px 10px;
+    background: color-mix(in srgb, var(--card) 60%, transparent);
+  }
+
+  .tutorialTab small {
+    display: none;
+  }
+
+  .tutorialNumber {
+    width: 32px;
+    height: 35px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 680px) {
+  .tutorialStage {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .tutorialPhone {
+    width: min(260px, 72vw);
+  }
+
+  .tutorialText {
+    width: 100%;
+  }
+}
+
+/* Aplikasi, web, WhatsApp */
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.three .paneWeb {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.paneApp {
+  background: var(--deep);
+  color: #fff;
+}
+
+.paneApp::after {
+  position: absolute;
+  right: -46px;
+  bottom: -46px;
+  width: 170px;
+  aspect-ratio: 1;
+  background: rgba(245, 154, 42, 0.16);
+  clip-path: var(--hex);
+  content: "";
+}
+
+.paneApp li::before {
+  border-color: var(--teal2);
+}
+
+@media (max-width: 980px) {
+  .three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .mockButton,
+  .mockToast,
+  .mockDialog,
+  .tutorialShot {
+    animation: none;
   }
 }

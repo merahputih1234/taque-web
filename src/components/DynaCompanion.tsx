@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
-import DynaRobot3D from "@/components/DynaRobot3D";
+import DynaCelengan from "@/components/DynaCelengan";
 
 const POSITION_KEY = "taque-dyna-companion-position";
 
@@ -190,7 +190,7 @@ export default function DynaCompanion({ href = "/chat" }: { href?: string }) {
         onPointerCancel={onPointerEnd}
         onKeyDown={onKeyDown}
       >
-        <DynaRobot3D className="h-full w-full" label="" variant="compact" reactSignal={reactSignal} />
+        <DynaCelengan className="dyna-celengan-compact" auto={false} money={false} interactive={false} jumpSignal={reactSignal} />
       </button>
     </div>
   );
