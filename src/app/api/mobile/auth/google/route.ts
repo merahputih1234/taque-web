@@ -20,7 +20,10 @@ export async function POST(request: NextRequest) {
   let profile: { email: string; name: string | null };
   try {
     profile = await verifyGoogleIdToken(parsed.data.idToken);
-  } catch {
+  } catch (error) {
+    // Reason only (no token, no email) so the service log shows why the app's Google sign-in was refused.
+    const reason = error instanceof Error ? `${error.name}: ${error.message}` : "unknown";
+    console.warn("[mobile/auth/google] token refused:", reason.slice(0, 200));
     return NextResponse.json({ error: "Akun Google tidak bisa dipakai masuk." }, { status: 401 });
   }
   // Same linking as web Google sign-in, so both open the same account.
