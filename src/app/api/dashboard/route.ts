@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getPeriodRange, type Period } from "@/lib/format";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
     const period = (request.nextUrl.searchParams.get("period") || "month") as Period;
     const dateFilter = getPeriodRange(period);
     const transactions = await prisma.transaction.findMany({
-      where: { userId: user.id, source: { not: "ASSET" }, ...(dateFilter ? { date: dateFilter } : {}) },
+      where: { userId: user.id, ...NOT_INTERNAL_MOVE, ...(dateFilter ? { date: dateFilter } : {}) },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       include: { assetTransfer: { select: { id: true } } },
     });

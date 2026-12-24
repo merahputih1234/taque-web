@@ -1,5 +1,6 @@
 // What each entry in the Notifikasi tab says. Pure, and no "@/" imports: the node test runner loads it directly.
 import { getAppDateKey, getCalendarDayDifference } from "./datetime.ts";
+import { isInternalTransaction } from "./internal-move.ts";
 import { budgetMessage, rupiah, type BudgetCrossing } from "./push-rules.ts";
 
 export type NoticeKind = "ANNOUNCEMENT" | "TRANSACTION" | "SAVINGS" | "TARGET" | "CREDIT" | "BUDGET";
@@ -44,16 +45,7 @@ export type TransactionFacts = {
   assetName?: string | null;
 };
 
-/**
- * Money moved between the wallet, savings, assets and credits is not an income or expense of its own:
- * savings moves get a savings notice, wallet↔asset moves none.
- */
-export function isInternalTransaction(row: Pick<TransactionFacts, "source" | "category">) {
-  if (row.source === "SAVINGS" || row.source === "ASSET" || row.source === "CREDIT") return true;
-  // A savings deposit or withdrawal paid from an asset (api/savings/[id]/transfer).
-  return row.source === "ACCOUNT" && row.category === "Tabungan";
-}
-
+/** No entry for money moved between the user's own places: savings moves get a savings notice, wallet↔asset moves none. */
 export function transactionNotice(row: TransactionFacts): NoticeDraft | null {
   if (isInternalTransaction(row)) return null;
   const income = row.type === "INCOME";

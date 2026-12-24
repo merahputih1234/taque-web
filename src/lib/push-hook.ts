@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { getAppDateKey, getAppDayRange, getAppMonthRange } from "@/lib/datetime";
+import { isInternalTransaction, NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 import { prismaBase } from "@/lib/prisma-base";
 import { sendPush } from "@/lib/push";
 import { budgetCrossings, budgetMessage, createSyncScheduler, userIdFromWrite } from "@/lib/push-rules";
@@ -35,7 +36,7 @@ type CreatedTransaction = { id: string; userId: string; type: string; source: st
 
 /** After a new expense: tell the user once when it takes today's spending, or the category's month, over the limit. */
 async function alertBudget(row: CreatedTransaction) {
-  if (row.type !== "EXPENSE" || row.source === "ASSET") return;
+  if (row.type !== "EXPENSE" || isInternalTransaction(row)) return;
   const now = new Date();
   const date = new Date(row.date);
   const user = await prismaBase.user.findUnique({ where: { id: row.userId }, select: { dailyLimit: true, pushBudgetAlert: true } });
@@ -45,7 +46,7 @@ async function alertBudget(row: CreatedTransaction) {
   const month = getAppMonthRange(now);
   const sameMonth = date >= month.start && date < month.end;
   const day = getAppDayRange(now);
-  const others = { userId: row.userId, type: "EXPENSE" as const, source: { not: "ASSET" as const }, id: { not: row.id } };
+  const others = { userId: row.userId, type: "EXPENSE" as const, ...NOT_INTERNAL_MOVE, id: { not: row.id } };
   const [daily, categoryBudget, categorySpent] = await Promise.all([
     sameDay ? prismaBase.transaction.aggregate({ where: { ...others, date: { gte: day.start, lt: day.end } }, _sum: { amount: true } }) : null,
     sameMonth ? prismaBase.budgetLimit.findUnique({ where: { userId_category: { userId: row.userId, category: row.category } } }) : null,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAppDayRange, getAppTimeKey } from "@/lib/datetime";
 import { sendRecordNudges } from "@/lib/record-nudge";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 export async function POST(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
@@ -37,7 +38,7 @@ async function sendDailyRecaps(now: Date) {
   for (const user of users) {
     const [transactions, allTimeTotals] = await Promise.all([
       prisma.transaction.findMany({
-        where: { userId: user.id, source: { not: "ASSET" }, date: { gte: start, lt: end } },
+        where: { userId: user.id, ...NOT_INTERNAL_MOVE, date: { gte: start, lt: end } },
         select: { type: true, amount: true },
       }),
       prisma.transaction.groupBy({

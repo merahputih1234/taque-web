@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getPeriodRange, type Period } from "@/lib/format";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { formatAppDate } from "@/lib/datetime";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
@@ -135,7 +136,7 @@ export async function GET(request: NextRequest) {
     const period = (request.nextUrl.searchParams.get("period") || "month") as Period;
     const range = getPeriodRange(period);
     const transactions = await prisma.transaction.findMany({
-      where: { userId: user.id, source: { not: "ASSET" }, ...(range ? { date: range } : {}) },
+      where: { userId: user.id, ...NOT_INTERNAL_MOVE, ...(range ? { date: range } : {}) },
       orderBy: { date: "desc" },
     });
 

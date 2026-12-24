@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getAppDateRange, getAppMonthRange, parseAppDate } from "@/lib/datetime";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 type TransactionDraft = {
   type: "INCOME" | "EXPENSE";
@@ -28,14 +29,14 @@ export async function getTransactionBudgetWarning(
   const { start: monthStart, end: monthEnd } = getAppMonthRange(date);
   const [daily, categoryBudget, categorySpent] = await Promise.all([
     prisma.transaction.aggregate({
-      where: { userId, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: dayStart, lt: dayEnd } },
+      where: { userId, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: dayStart, lt: dayEnd } },
       _sum: { amount: true },
     }),
     prisma.budgetLimit.findUnique({
       where: { userId_category: { userId, category: transaction.category } },
     }),
     prisma.transaction.aggregate({
-      where: { userId, type: "EXPENSE", source: { not: "ASSET" }, category: transaction.category, date: { gte: monthStart, lt: monthEnd } },
+      where: { userId, type: "EXPENSE", ...NOT_INTERNAL_MOVE, category: transaction.category, date: { gte: monthStart, lt: monthEnd } },
       _sum: { amount: true },
     }),
   ]);

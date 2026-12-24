@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAppDateKey, getAppTimeKey, getAppWeekRange } from "@/lib/datetime";
 import { getTransactionStreak } from "@/lib/finance-insights";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 function sumExpenses(transactions: { amount: unknown }[]) {
   return transactions.reduce((sum, item) => sum + Number(item.amount), 0);
@@ -62,11 +63,11 @@ export async function POST(request: NextRequest) {
 
     const [weekExpenses, priorExpenses, allDates] = await Promise.all([
       prisma.transaction.findMany({
-        where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: reportStart, lt: currentWeek.start } },
+        where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: reportStart, lt: currentWeek.start } },
         select: { category: true, amount: true },
       }),
       prisma.transaction.findMany({
-        where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: comparisonStart, lt: reportStart } },
+        where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: comparisonStart, lt: reportStart } },
         select: { category: true, amount: true },
       }),
       prisma.transaction.findMany({ where: { userId: user.id }, select: { date: true } }),

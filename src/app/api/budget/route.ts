@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { getAppDayRange, getAppMonthRange } from "@/lib/datetime";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 const BudgetSchema = z.object({
   dailyLimit: z.number().nonnegative(),
@@ -21,9 +22,9 @@ export async function GET() {
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
     const [limits, todayExpenses, monthExpenses, recentExpenses] = await Promise.all([
       prisma.budgetLimit.findMany({ where: { userId: user.id }, orderBy: { category: "asc" } }),
-      prisma.transaction.aggregate({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: today, lt: tomorrow } }, _sum: { amount: true } }),
-      prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: monthStart, lt: nextMonth } }, select: { category: true, amount: true } }),
-      prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: fourteenDaysAgo, lt: tomorrow } }, select: { category: true, amount: true } }),
+      prisma.transaction.aggregate({ where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: today, lt: tomorrow } }, _sum: { amount: true } }),
+      prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: monthStart, lt: nextMonth } }, select: { category: true, amount: true } }),
+      prisma.transaction.findMany({ where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: fourteenDaysAgo, lt: tomorrow } }, select: { category: true, amount: true } }),
     ]);
     const spentByCategory = new Map<string, number>();
     for (const item of monthExpenses) spentByCategory.set(item.category, (spentByCategory.get(item.category) || 0) + Number(item.amount));

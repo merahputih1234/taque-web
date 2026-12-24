@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { getAppDateKey } from "@/lib/datetime";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 const RecurringExpenseSchema = z.object({
   title: z.string().trim().min(1).max(80),
@@ -57,7 +58,7 @@ export async function GET() {
     const [routines, transactions] = await Promise.all([
       prisma.recurringExpense.findMany({ where: { userId: user.id }, orderBy: [{ dayOfMonth: "asc" }, { title: "asc" }] }),
       prisma.transaction.findMany({
-        where: { userId: user.id, type: "EXPENSE", date: { gte: since }, description: { not: "" } },
+        where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: since }, description: { not: "" } },
         select: { description: true, category: true, amount: true, date: true },
       }),
     ]);

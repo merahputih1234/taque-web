@@ -10,6 +10,7 @@ import { formatAssetSummary } from "@/lib/asset-summary";
 import { parseReceiptImage } from "@/lib/receipt-ocr";
 import { getActivityStreak } from "@/lib/record-nudge";
 import { recordAccountTransaction, transferAssetWithWallet, transferBetweenAssets } from "@/lib/asset-accounting";
+import { NOT_INTERNAL_MOVE } from "@/lib/internal-move";
 
 const TransactionSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE"]),
@@ -343,7 +344,7 @@ export async function POST(request: NextRequest) {
       const period = body.period || "today";
       const { start, end } = period === "month" ? getAppMonthRange() : period === "week" ? getAppWeekRange() : getAppDayRange();
       const items = await prisma.transaction.findMany({
-        where: { userId: user.id, source: { not: "ASSET" }, date: { gte: start, lt: end } },
+        where: { userId: user.id, ...NOT_INTERNAL_MOVE, date: { gte: start, lt: end } },
         select: { type: true, amount: true, category: true },
       });
       let income = 0;
@@ -377,7 +378,7 @@ export async function POST(request: NextRequest) {
 
     if (body.action === "recent_transactions") {
       const items = await prisma.transaction.findMany({
-        where: { userId: user.id, source: { not: "ASSET" } },
+        where: { userId: user.id, ...NOT_INTERNAL_MOVE },
         orderBy: [{ date: "desc" }, { createdAt: "desc" }],
         take: 5,
       });
@@ -389,13 +390,13 @@ export async function POST(request: NextRequest) {
       const { start: monthStart, end: monthEnd } = getAppMonthRange();
       const [today, limits, monthByCategory] = await Promise.all([
         prisma.transaction.aggregate({
-          where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: dayStart, lt: dayEnd } },
+          where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: dayStart, lt: dayEnd } },
           _sum: { amount: true },
         }),
         prisma.budgetLimit.findMany({ where: { userId: user.id }, orderBy: { category: "asc" } }),
         prisma.transaction.groupBy({
           by: ["category"],
-          where: { userId: user.id, type: "EXPENSE", source: { not: "ASSET" }, date: { gte: monthStart, lt: monthEnd } },
+          where: { userId: user.id, type: "EXPENSE", ...NOT_INTERNAL_MOVE, date: { gte: monthStart, lt: monthEnd } },
           _sum: { amount: true },
         }),
       ]);
@@ -438,7 +439,7 @@ export async function POST(request: NextRequest) {
     const { start, end } = getAppDayRange();
     const [transactions, allTransactions] = await Promise.all([
       prisma.transaction.findMany({
-        where: { userId: user.id, source: { not: "ASSET" }, date: { gte: start, lt: end } },
+        where: { userId: user.id, ...NOT_INTERNAL_MOVE, date: { gte: start, lt: end } },
         orderBy: { date: "desc" },
       }),
       prisma.transaction.findMany({
