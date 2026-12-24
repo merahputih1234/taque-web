@@ -1,5 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { prismaBase } from "@/lib/prisma-base";
+import { withLiveSync } from "@/lib/push-hook";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+/** The app's client: every money-data write also sends the owner's phones a live-sync push. */
+export const prisma = withLiveSync(prismaBase);
+
+/** The client handed to `prisma.$transaction(async (tx) => …)`. */
+export type Db = Parameters<Extract<Parameters<typeof prisma.$transaction>[0], (...args: never[]) => unknown>>[0];

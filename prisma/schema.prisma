@@ -103,6 +103,10 @@ model User {
   lastRecordNudgeAt          DateTime?
   recapEnabled               Boolean            @default(true)
   recapTime                  String             @default("21:00")
+  pushRecordReminder         Boolean            @default(true)
+  pushReminderTime           String             @default("20:00")
+  pushBudgetAlert            Boolean            @default(true)
+  pushReminderSentOn         String?
   createdAt                  DateTime           @default(now())
   updatedAt                  DateTime           @updatedAt
   profilePhoto               ProfilePhoto?
@@ -117,6 +121,7 @@ model User {
   dynaDailyUsages            DynaDailyUsage[]
   dailyCheckIns              DailyCheckIn[]
   mobileSessions             MobileSession[]
+  pushDevices                PushDevice[]
 
   @@map("users")
 }
@@ -134,17 +139,33 @@ model DailyCheckIn {
 
 /// A signed-in Android app. Only the SHA-256 of the token is stored.
 model MobileSession {
-  id         String   @id @default(cuid())
-  userId     String
-  tokenHash  String   @unique
-  deviceName String   @default("")
-  createdAt  DateTime @default(now())
-  lastUsedAt DateTime @default(now())
-  expiresAt  DateTime
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String       @id @default(cuid())
+  userId      String
+  tokenHash   String       @unique
+  deviceName  String       @default("")
+  createdAt   DateTime     @default(now())
+  lastUsedAt  DateTime     @default(now())
+  expiresAt   DateTime
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushDevices PushDevice[]
 
   @@index([userId])
   @@map("mobile_sessions")
+}
+
+/// A phone that receives Firebase pushes; goes away with the app session that registered it.
+model PushDevice {
+  id              String         @id @default(cuid())
+  userId          String
+  token           String         @unique
+  mobileSessionId String?
+  createdAt       DateTime       @default(now())
+  lastSeenAt      DateTime       @default(now())
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mobileSession   MobileSession? @relation(fields: [mobileSessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_devices")
 }
 
 model DynaDailyUsage {

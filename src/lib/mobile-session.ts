@@ -15,6 +15,11 @@ export async function createMobileSession(userId: string, deviceName: string) {
 
 /** The user behind an app token, or null when it is unknown, expired or the account is frozen. */
 export async function findUserByMobileToken(token: string, now = new Date()): Promise<User | null> {
+  return (await findMobileSession(token, now))?.user ?? null;
+}
+
+/** The app session behind a token, with its user; null like findUserByMobileToken. */
+export async function findMobileSession(token: string, now = new Date()): Promise<{ id: string; user: User } | null> {
   const session = await prisma.mobileSession.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: true } });
   const decision = sessionDecision(
     session ? { expiresAt: session.expiresAt, lastUsedAt: session.lastUsedAt, userFrozen: session.user.isFrozen } : null,
@@ -27,7 +32,7 @@ export async function findUserByMobileToken(token: string, now = new Date()): Pr
       data: { lastUsedAt: now, expiresAt: new Date(now.getTime() + sessionLengthMs) },
     });
   }
-  return session.user;
+  return { id: session.id, user: session.user };
 }
 
 export async function deleteMobileSession(token: string) {

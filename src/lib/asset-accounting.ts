@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import type { Db } from "@/lib/prisma";
 import { parseAppDateAtCurrentTime } from "@/lib/datetime";
 
 type AccountTransactionInput = {
@@ -27,7 +28,7 @@ type WalletAssetTransferInput = {
 };
 
 export async function recordAccountTransaction(
-  tx: Prisma.TransactionClient,
+  tx: Db,
   userId: string,
   input: AccountTransactionInput,
 ) {
@@ -74,7 +75,7 @@ export async function recordAccountTransaction(
 }
 
 export async function transferBetweenAssets(
-  tx: Prisma.TransactionClient,
+  tx: Db,
   userId: string,
   input: AssetTransferInput,
 ) {
@@ -114,7 +115,7 @@ export async function transferBetweenAssets(
 }
 
 export async function transferAssetWithWallet(
-  tx: Prisma.TransactionClient,
+  tx: Db,
   userId: string,
   input: WalletAssetTransferInput,
 ) {
