@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { Eye, Megaphone, RefreshCw, Send, Trash2 } from "lucide-react";
 import { formatAppDate } from "@/lib/datetime";
+import { APP_ANNOUNCEMENT_BODY_MAX, APP_ANNOUNCEMENT_TEMPLATES, APP_ANNOUNCEMENT_TITLE_MAX } from "@/lib/app-announcement-templates";
 import { Alert, Card, CardHeader, EmptyState, Field, Modal, Progress, Skeleton, buttonClass, fieldClass } from "@/components/ui";
 
 type Announcement = { id: string; title: string; body: string; sentTo: number; seen: number; createdAt: string };
 
-const TITLE_MAX = 80;
-const BODY_MAX = 1000;
+const TITLE_MAX = APP_ANNOUNCEMENT_TITLE_MAX;
+const BODY_MAX = APP_ANNOUNCEMENT_BODY_MAX;
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
@@ -69,6 +70,17 @@ export default function AnnouncementsAdmin() {
 
   const titleReady = title.trim().length >= 3;
   const bodyReady = body.trim().length >= 5;
+  const hasPlaceholder = /\[[^\]]+\]/.test(`${title}\n${body}`);
+
+  function applyTemplate(id: string) {
+    const template = APP_ANNOUNCEMENT_TEMPLATES.find((item) => item.id === id);
+    if (!template) return;
+    if ((title.trim() || body.trim()) && !window.confirm(`Ganti judul dan isi dengan template "${template.title}"?`)) return;
+    setSendError("");
+    setSentNotice("");
+    setTitle(template.title);
+    setBody(template.body);
+  }
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,6 +88,7 @@ export default function AnnouncementsAdmin() {
     setSentNotice("");
     if (!titleReady) return setSendError("Judul minimal 3 karakter.");
     if (!bodyReady) return setSendError("Isi pengumuman minimal 5 karakter.");
+    if (hasPlaceholder && !window.confirm("Pesan masih berisi teks dalam [kurung siku] dari template. Tetap kirim apa adanya?")) return;
     setConfirming(true);
   }
 
@@ -127,6 +140,12 @@ export default function AnnouncementsAdmin() {
           description="Masuk ke tab Notifikasi semua akun aktif, di web dan aplikasi, sekaligus muncul sebagai notifikasi di HP."
         />
         <div className="space-y-4">
+          <Field label="Pakai template" hint={hasPlaceholder ? "Ganti bagian dalam [kurung siku] sebelum mengirim." : "Mengisi judul dan isi. Boleh diubah setelahnya."}>
+            <select value="" onChange={(event) => applyTemplate(event.target.value)} className={fieldClass}>
+              <option value="">Pilih template...</option>
+              {APP_ANNOUNCEMENT_TEMPLATES.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select>
+          </Field>
           <Field label="Judul" hint={`${title.length}/${TITLE_MAX} karakter`}>
             <input
               value={title}

@@ -7,6 +7,7 @@ import {
   RefreshCw, Save, Search, Send, Settings2, ShieldAlert, Users,
 } from "lucide-react";
 import AnnouncementTemplatePicker from "@/components/AnnouncementTemplatePicker";
+import WhatsAppAnnouncementLog from "@/components/WhatsAppAnnouncementLog";
 import AnnouncementsAdmin from "@/components/AnnouncementsAdmin";
 import { formatAppDate } from "@/lib/datetime";
 import {
@@ -116,6 +117,7 @@ export default function AdminPanel() {
   const [feedbackError, setFeedbackError] = useState("");
   const [whatsappNotice, setWhatsappNotice] = useState("");
   const [whatsappFailures, setWhatsappFailures] = useState<WhatsAppDeliveryResult[]>([]);
+  const [whatsappLogVersion, setWhatsappLogVersion] = useState(0);
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState<AdminTab>(() => {
     if (typeof window === "undefined") return "overview";
@@ -304,6 +306,7 @@ export default function AdminPanel() {
         results?: WhatsAppDeliveryResult[];
       };
       if (!response.ok) throw new Error(result.error || "Pengumuman WhatsApp gagal dikirim.");
+      setWhatsappLogVersion((version) => version + 1);
 
       const deliveryResults = result.results || [];
       const failedIds = deliveryResults
@@ -477,6 +480,8 @@ export default function AdminPanel() {
             </div>
             <Link href="/admin/whatsapp" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-blue-800 hover:underline dark:text-blue-200">Cek status bot<ArrowRight size={15}/></Link>
           </Card>
+
+          <WhatsAppAnnouncementLog refreshKey={whatsappLogVersion}/>
         </div>
       )}
 

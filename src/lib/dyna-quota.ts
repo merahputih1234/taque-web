@@ -25,6 +25,15 @@ export async function getDynaDailyQuota(userId: string): Promise<DynaDailyQuota>
   return createQuota(usage?.count ?? 0);
 }
 
+/** Gives back one chat when Dyna could not answer, so a failed reply does not cost the day's quota. */
+export async function refundDynaDailyQuota(userId: string): Promise<DynaDailyQuota> {
+  await prisma.dynaDailyUsage.updateMany({
+    where: { userId, dateKey: getAppDateKey(), count: { gt: 0 } },
+    data: { count: { decrement: 1 } },
+  });
+  return getDynaDailyQuota(userId);
+}
+
 export async function consumeDynaDailyQuota(userId: string) {
   const dateKey = getAppDateKey();
   const rows = await prisma.$queryRaw<{ count: number }[]>`

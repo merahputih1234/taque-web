@@ -110,10 +110,11 @@ export default function ChatPage() {
     setBusy(true);
     setDynaSpeech("Sebentar, aku cek catatanmu…");
     try {
-      const response = await fetch("/api/ai/dyna-parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: clean }) });
+      const history = messages.slice(-6).map((item) => ({ role: item.role, text: item.text }));
+      const response = await fetch("/api/ai/dyna-parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: clean, history }) });
       const result = await response.json();
       if (isDynaQuota(result)) setQuota(result);
-      if (!response.ok) throw new Error(result.error || "Dyna belum bisa memahami catatan itu. Coba tulis jumlah dan keperluannya.");
+      if (!response.ok) throw new Error(result.error || "Dyna belum nangkep catatannya. Coba tulis jumlah dan keperluannya ya.");
       if (result.kind === "reset_confirmation") {
         setResetRequested(true);
         setMessages((current) => [...current, { role: "assistant", text: result.answer }]);
@@ -125,7 +126,7 @@ export default function ChatPage() {
         setDynaSpeech(getSpeechPreview(result.answer));
         return;
       }
-      if (result.kind !== "transaction") throw new Error("Dyna belum bisa memahami pesan itu. Coba tulis pertanyaan keuangan atau transaksi.");
+      if (result.kind !== "transaction") throw new Error("Dyna belum paham maksudnya. Coba tulis pertanyaan keuangan atau transaksi ya.");
       setDraft({ type: result.type, amount: result.amount, date: result.date, time: getAppTimeKey(), category: result.category, description: result.description || clean, confidence: result.confidence });
       const message = "Aku menangkap transaksi ini. Periksa dulu, ya—belum disimpan sampai kamu menekan konfirmasi.";
       setMessages((current) => [...current, { role: "assistant", text: message }]);

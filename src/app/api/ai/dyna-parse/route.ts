@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { parseDynaMessage } from "@/lib/dyna";
-import { consumeDynaDailyQuota, DYNA_DAILY_LIMIT, getDynaDailyQuota } from "@/lib/dyna-quota";
+import { friendlyDynaError, isTransientDynaError, withRetry } from "@/lib/dyna-errors";
+import { isWalletTransferQuestion, walletTransferDirection, walletTransferGuidance } from "@/lib/dyna-intent";
+import { consumeDynaDailyQuota, DYNA_DAILY_LIMIT, getDynaDailyQuota, refundDynaDailyQuota } from "@/lib/dyna-quota";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth-guard";
 import { isAssetSummaryQuestion, formatAssetSummary } from "@/lib/asset-summary";
 import { prisma } from "@/lib/prisma";
 
-const RequestSchema = z.object({ message: z.string().trim().min(2).max(500) });
+// history is optional: older app versions send only the message.
+const RequestSchema = z.object({
+  message: z.string().trim().min(2).max(500),
+  history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(1000) })).max(12).optional(),
+});
 
 function isFinanceResetRequest(message: string) {
   const normalized = message.normalize("NFKC").trim().toLocaleLowerCase("id-ID").replace(/[.!?]+$/, "");
@@ -65,7 +71,19 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const result = await parseDynaMessage(body.message);
+    if (isWalletTransferQuestion(body.message)) {
+      return NextResponse.json({
+        kind: "finance_question",
+        answer: walletTransferGuidance(walletTransferDirection(body.message)),
+        ...quota,
+      });
+    }
+
+    const result = await withRetry(() => parseDynaMessage(body.message, body.history ?? []), {
+      attempts: 2,
+      delayMs: 800,
+      isRetryable: isTransientDynaError,
+    });
     if (result.kind === "off_topic") {
       return NextResponse.json(
         {
@@ -80,7 +98,8 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ kind: result.kind, ...result.transaction, ...quota });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Dyna gagal membaca pesan.";
-    return NextResponse.json({ error: message, ...quota }, { status: 502 });
+    console.error("[dyna-parse] failed:", error instanceof Error ? error.message : error);
+    const refreshed = await refundDynaDailyQuota(user.id);
+    return NextResponse.json({ error: friendlyDynaError(error), ...refreshed }, { status: 502 });
   }
 }

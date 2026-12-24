@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminAccount } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { summarizeDelivery } from "@/lib/whatsapp-announcement-log";
 
 const AnnouncementSchema = z.object({
   message: z.string().trim().min(1).max(1000),
@@ -15,8 +16,47 @@ type DeliveryResult = {
   reason?: string;
 };
 
-export async function POST(request: NextRequest) {
+type AnnouncementLogEntry = {
+  message: string;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+  createdBy: string;
+};
+
+async function saveAnnouncementLog(entry: AnnouncementLogEntry) {
+  try {
+    await prisma.whatsAppAnnouncementLog.create({ data: entry });
+  } catch (error) {
+    // The bot has already delivered the message, so a failed log write must not hide that result.
+    console.error("[Admin WhatsApp Announcement] Catatan pengiriman belum tersimpan:", error instanceof Error ? error.message : "unknown error");
+  }
+}
+
+export async function GET() {
   if (!(await getAdminAccount())) {
+    return NextResponse.json({ error: "Akses khusus admin." }, { status: 403 });
+  }
+
+  const logs = await prisma.whatsAppAnnouncementLog.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: {
+      id: true,
+      message: true,
+      recipientCount: true,
+      sentCount: true,
+      failedCount: true,
+      createdBy: true,
+      createdAt: true,
+    },
+  });
+  return NextResponse.json({ logs });
+}
+
+export async function POST(request: NextRequest) {
+  const admin = await getAdminAccount();
+  if (!admin) {
     return NextResponse.json({ error: "Akses khusus admin." }, { status: 403 });
   }
 
@@ -102,8 +142,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Hasil pengiriman dari bot tidak lengkap. Periksa status bot sebelum mencoba ulang." }, { status: 502 });
   }
 
-  const sentCount = validResults.filter((item) => item.status === "sent").length;
-  const failedCount = validResults.filter((item) => item.status !== "sent").length;
+  const { recipientCount, sentCount, failedCount } = summarizeDelivery(validResults);
+  await saveAnnouncementLog({
+    message,
+    recipientCount,
+    sentCount,
+    failedCount,
+    createdBy: admin.email ?? admin.googleEmail ?? "admin",
+  });
+
   const namesById = new Map(users.map((user) => [user.id, user.name]));
   return NextResponse.json({
     ok: response.ok && result.ok === true && failedCount === 0,

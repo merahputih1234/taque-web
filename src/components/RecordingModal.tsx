@@ -135,8 +135,8 @@ export default function RecordingModal({
         body: JSON.stringify({ message }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Dyna belum bisa memahami catatan itu. Coba tulis jumlah dan keperluannya.");
-      if (result.kind !== "transaction") throw new Error("Di sini Dyna khusus mencatat transaksi. Untuk pertanyaan keuangan, buka Chat Dyna.");
+      if (!response.ok) throw new Error(result.error || "Dyna belum nangkep catatannya. Coba tulis jumlah dan keperluannya ya.");
+      if (result.kind !== "transaction") throw new Error("Di sini Dyna khusus nyatet transaksi ya. Mau tanya-tanya keuangan? Buka Chat Dyna.");
       setDraft({
         type: result.type,
         amount: result.amount,

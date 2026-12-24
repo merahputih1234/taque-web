@@ -222,6 +222,19 @@ model WhatsAppAnnouncementTemplate {
   @@map("whatsapp_announcement_templates")
 }
 
+model WhatsAppAnnouncementLog {
+  id             String   @id @default(cuid())
+  message        String
+  recipientCount Int
+  sentCount      Int
+  failedCount    Int
+  createdBy      String
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("whatsapp_announcement_logs")
+}
+
 model WhatsAppChannelSetting {
   id                        String   @id @default("global")
   dailyRecapsEnabled        Boolean  @default(true)
