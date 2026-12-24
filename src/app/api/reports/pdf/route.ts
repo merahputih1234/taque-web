@@ -26,6 +26,8 @@ function rupiah(value: number) {
   return `Rp ${value.toLocaleString("id-ID")}`;
 }
 
+const PERIOD_NAMES: Record<Period, string> = { today: "Hari ini", week: "Minggu ini", month: "Bulan ini", all: "Semua periode" };
+
 function formatPeriod(period: Period, range?: { gte: Date; lt: Date }) {
   if (period === "all") return "Semua periode";
   if (!range) return period;
@@ -114,7 +116,7 @@ function drawFooter(doc: jsPDF, pageNumber: number, pageCount: number) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.text("TaQue - Tabungan Que (www.taque.my.id)", MARGIN, y);
-  doc.text(`Page ${pageNumber} of ${pageCount}`, PAGE_WIDTH - MARGIN, y, { align: "right" });
+  doc.text(`Halaman ${pageNumber} dari ${pageCount}`, PAGE_WIDTH - MARGIN, y, { align: "right" });
 }
 
 function drawProgressBar(doc: jsPDF, x: number, y: number, width: number, percent: number, color: readonly [number, number, number]) {
@@ -165,7 +167,8 @@ export async function GET(request: NextRequest) {
     doc.text("Laporan Keuangan TaQue", MARGIN + 23, headerY + 12);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(`Tabungan Que - Periode: ${period} (${periodLabel})`, MARGIN + 23, headerY + 19);
+    const periodName = PERIOD_NAMES[period] ?? period;
+    doc.text(`Tabungan Que - Periode: ${periodName === periodLabel ? periodName : `${periodName} (${periodLabel})`}`, MARGIN + 23, headerY + 19);
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
@@ -224,7 +227,7 @@ export async function GET(request: NextRequest) {
         0: { cellWidth: 48 },
         1: { cellWidth: 32, halign: "right" },
         2: { cellWidth: 24, halign: "right" },
-        3: { cellWidth: 58 },
+        3: { cellWidth: CONTENT_WIDTH - 48 - 32 - 24 },
       },
       didDrawCell: (data: CellHookData) => {
         if (data.section !== "body" || data.column.index !== 3 || !expenseBreakdown[data.row.index]) return;

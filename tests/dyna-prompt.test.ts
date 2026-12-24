@@ -57,6 +57,18 @@ test("prompt asks for a casual reply voice and keeps every reading rule", () => 
   assert.match(prompt, /"kind":"transaction"/);
 });
 
+test("prompt reads money added to the wallet as income, and keeps asset moves on the buttons", () => {
+  const prompt = buildDynaPrompt({ message: "tambah 1000 ke dompet", history: [], today: "2026-12-25" });
+  const walletRule = prompt.split("\n").find((line) => line.startsWith("Uang masuk ke dompet")) ?? "";
+  for (const example of ["tambah 1000 ke dompet", "isi dompet 50rb", "top up dompet 20k", "masukkan 5000 ke dompet"]) {
+    assert.ok(walletRule.includes(`"${example}"`), `missing example: ${example}`);
+  }
+  assert.match(walletRule, /transaction bertipe INCOME/);
+  assert.match(walletRule, /Jika nominalnya tidak ada, tanyakan/);
+  assert.match(prompt, /top up \(kecuali top up dompet\)/);
+  assert.match(prompt, /Pindah dana antara dompet dan aset \(rekening, bank, e-wallet\) .* tombol Isi atau Tarik/);
+});
+
 test("prompt shows earlier turns as data when history is given", () => {
   const prompt = buildDynaPrompt({
     message: "untuk makan",

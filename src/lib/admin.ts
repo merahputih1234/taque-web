@@ -1,5 +1,6 @@
 import "server-only";
 import { getServerSession } from "next-auth";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { authOptions } from "@/lib/auth-options";
 import { findAccountByEmail } from "@/lib/accounts";
@@ -20,6 +21,8 @@ export async function getAdminAccount() {
     return chooseAdmin({ hasBearer: true, bearerUser, cookieUser: null }, process.env.ADMIN_EMAIL);
   }
 
+  // next-auth draws a random CSRF token when the browser sends none, which must not happen while Next pre-renders.
+  await io();
   const session = await getServerSession(authOptions);
   const email = session?.user?.email?.trim().toLowerCase();
   if (!email || !isAdminEmail(email)) return null;
