@@ -275,6 +275,7 @@ model Transaction {
   isRead          Boolean           @default(false)
   createdAt       DateTime          @default(now())
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assetTransfer   AssetTransfer?
 
   @@unique([userId, clientRequestId])
   @@index([userId, date])
@@ -364,15 +365,21 @@ model Asset {
 }
 
 model AssetTransfer {
-  id        String            @id @default(cuid())
-  assetId   String
-  type      AssetTransferType
-  amount    Decimal           @db.Decimal(15, 2)
-  notes     String?
-  createdAt DateTime          @default(now())
-  asset     Asset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  id            String            @id @default(cuid())
+  assetId       String
+  type          AssetTransferType
+  amount        Decimal           @db.Decimal(15, 2)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  asset         Asset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  /// The wallet-history row of the same entry (asset income/expense, wallet <-> asset move).
+  transactionId String?           @unique
+  transaction   Transaction?      @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  /// Shared by the two legs of a move between two assets.
+  groupId       String?
 
   @@index([assetId, createdAt])
+  @@index([groupId])
   @@map("asset_transfers")
 }
 

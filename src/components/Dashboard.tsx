@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Bot, Camera, ChevronRight, CreditCard,
   Eye, EyeOff, FileDown, Landmark, PiggyBank, Plus, ReceiptText, Search, Sparkles, Wallet, X,
-  Pencil, Save, Trash2,
+  Pencil, Save, Trash2, History,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { formatAppDate, getAppDateKey } from "@/lib/datetime";
@@ -19,10 +19,11 @@ import {
 import RecordingModal from "@/components/RecordingModal";
 import DynaRobot3D from "@/components/DynaRobot3D";
 import {
-  Alert, Card, CardHeader, EmptyState, Field, Modal, Page, PageHeader, Progress, Segmented, Skeleton,
+  Alert, Card, CardHeader, EmptyState, Field, LiveClock, Modal, Page, Progress, Segmented, Skeleton,
   buttonClass, fieldClass,
 } from "@/components/ui";
 import { AmountInput } from "@/components/AmountInput";
+import { AssetHistoryModal } from "@/components/AssetHistoryModal";
 
 type Transaction = {
   id: string;
@@ -33,6 +34,8 @@ type Transaction = {
   description: string;
   source: string;
   isRead: boolean;
+  /** An income or expense of a bank or e-wallet that is linked to its asset row, so it can be edited. */
+  assetLinked?: boolean;
 };
 type AssetTransfer = {
   id: string;
@@ -84,6 +87,7 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
   const [showBalance, setShowBalance] = useState(true);
   const [assetCreateOpen, setAssetCreateOpen] = useState(false);
   const [assetTransfer, setAssetTransfer] = useState<{ asset: Asset; type: AssetTransfer["type"] } | null>(null);
+  const [assetHistory, setAssetHistory] = useState<Asset | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -151,54 +155,62 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
 
   return (
     <Page>
-      <PageHeader
-        eyebrow="Dompet"
-        title={dashboardInsight.title}
-        description={dashboardInsight.subtitle}
-        actions={<>
-          <button type="button" onClick={() => setSearchOpen((value) => !value)} aria-label="Cari transaksi" aria-pressed={searchOpen} className={buttonClass("secondary", "icon")}><Search size={18}/></button>
-          <a href={`/api/reports/pdf?period=${period}`} aria-label="Unduh laporan PDF" className={buttonClass("secondary", "icon")}><FileDown size={18}/></a>
-          <button type="button" onClick={() => setQuickOpen(true)} className={buttonClass("primary", "md")}><Plus size={18}/>Catat transaksi</button>
-        </>}
-      />
-
-      {searchOpen && (
-        <div className="ui-card mb-5 flex items-center gap-2 px-4">
-          <Search size={18} className="shrink-0 text-slate-400"/>
-          <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari kategori, catatan, atau nominal..." aria-label="Cari transaksi" className="min-w-0 flex-1 bg-transparent py-3.5 text-sm outline-none"/>
-          <button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Tutup pencarian" className={buttonClass("ghost", "icon", "size-9")}><X size={17}/></button>
-        </div>
-      )}
+      <header className="mb-4 flex min-h-5 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h1 className="ui-eyebrow">Dompet</h1>
+        <LiveClock className="text-xs font-semibold text-slate-500 dark:text-slate-400"/>
+      </header>
 
       {error && <Alert tone="error" className="mb-5">{error}</Alert>}
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        {/* Total kekayaan */}
-        <section aria-label="Total kekayaan" className="ui-hero p-5 sm:p-7 lg:col-span-2">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-white/70">Total kekayaan</p>
-              {loading && !data
-                ? <Skeleton className="mt-3 h-10 w-56 bg-white/15"/>
-                : <p className="mt-2 text-3xl font-black tabular-nums sm:text-4xl">{hidden(data?.totalWealth ?? 0)}</p>}
-            </div>
-            <button type="button" onClick={() => setShowBalance((value) => !value)} aria-label={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"} className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20">
-              {showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}
-            </button>
-          </div>
-          <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
-            {[
-              { label: "Dompet", value: data?.walletBalance ?? 0, icon: Wallet },
-              { label: "Tabungan", value: data?.totalSavings ?? 0, icon: PiggyBank },
-              { label: "Aset", value: data?.totalAssets ?? 0, icon: Landmark },
-            ].map(({ label, value, icon: Icon }) => (
-              <div key={label} className="min-w-0 rounded-xl bg-white/10 px-3 py-2.5 sm:px-4 sm:py-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-white/70"><Icon size={13} className="shrink-0"/>{label}</dt>
-                <dd className="mt-1 break-words text-[13px] font-black leading-tight tabular-nums sm:text-base">{hidden(value)}</dd>
+        <div className="space-y-4 lg:col-span-2">
+          {/* Total kekayaan */}
+          <section aria-label="Total kekayaan" className="ui-hero p-5 sm:p-7">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.16em] text-white/70">Total kekayaan</p>
+                {loading && !data
+                  ? <Skeleton className="mt-3 h-10 w-56 bg-white/15"/>
+                  : <p className="mt-2 text-3xl font-black tabular-nums sm:text-4xl">{hidden(data?.totalWealth ?? 0)}</p>}
               </div>
-            ))}
-          </dl>
-        </section>
+              <button type="button" onClick={() => setShowBalance((value) => !value)} aria-label={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"} className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20">
+                {showBalance ? <Eye size={18}/> : <EyeOff size={18}/>}
+              </button>
+            </div>
+            <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+              {[
+                { label: "Dompet", value: data?.walletBalance ?? 0, icon: Wallet },
+                { label: "Tabungan", value: data?.totalSavings ?? 0, icon: PiggyBank },
+                { label: "Aset", value: data?.totalAssets ?? 0, icon: Landmark },
+              ].map(({ label, value, icon: Icon }) => (
+                <div key={label} className="min-w-0 rounded-xl bg-white/10 px-3 py-2.5 sm:px-4 sm:py-3">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-white/70"><Icon size={13} className="shrink-0"/>{label}</dt>
+                  <dd className="mt-1 break-words text-[13px] font-black leading-tight tabular-nums sm:text-base">{hidden(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setSearchOpen((value) => !value)} aria-label="Cari transaksi" aria-pressed={searchOpen} className={buttonClass("secondary", "icon")}><Search size={18}/></button>
+            <a href={`/api/reports/pdf?period=${period}`} aria-label="Unduh laporan PDF" className={buttonClass("secondary", "icon")}><FileDown size={18}/></a>
+            <button type="button" onClick={() => setQuickOpen(true)} className={buttonClass("primary", "md")}><Plus size={18}/>Catat transaksi</button>
+          </div>
+
+          {searchOpen && (
+            <div className="ui-card flex items-center gap-2 px-4">
+              <Search size={18} className="shrink-0 text-slate-400"/>
+              <input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari kategori, catatan, atau nominal..." aria-label="Cari transaksi" className="min-w-0 flex-1 bg-transparent py-3.5 text-sm outline-none"/>
+              <button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Tutup pencarian" className={buttonClass("ghost", "icon", "size-9")}><X size={17}/></button>
+            </div>
+          )}
+
+          {/* Keterangan otomatis */}
+          <Card className="!py-4">
+            <p className="text-base font-black leading-snug text-slate-900 dark:text-white">{dashboardInsight.title}</p>
+            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{dashboardInsight.subtitle}</p>
+          </Card>
+        </div>
 
         {/* Catatan Dyna */}
         <Card className="dyna-dashboard-card flex h-full items-center gap-3 overflow-hidden !py-4 sm:!py-5">
@@ -321,6 +333,7 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
                     <div className="mt-2.5 flex gap-2 pl-[3.25rem]">
                       <button type="button" disabled={(data?.walletBalance ?? 0) <= 0} onClick={() => setAssetTransfer({ asset, type: "DEPOSIT" })} className={buttonClass("soft", "sm")}><ArrowRightLeft size={14}/>Isi</button>
                       <button type="button" disabled={asset.balance <= 0} onClick={() => setAssetTransfer({ asset, type: "WITHDRAW" })} className={buttonClass("secondary", "sm")}><ArrowDownLeft size={14}/>Tarik</button>
+                      <button type="button" onClick={() => setAssetHistory(asset)} className={buttonClass("ghost", "sm")}><History size={14}/>Riwayat</button>
                     </div>
                   </li>
                 ))}
@@ -349,6 +362,7 @@ export default function Dashboard({ dashboardTitle, dashboardSubtitle }: { dashb
       {activeDetail && <TransactionListModal type={activeDetail} periodLabel={periodLabel} transactions={data?.transactions ?? []} onClose={() => setActiveDetail(null)} onSelect={(item) => { setActiveDetail(null); void openTransaction(item); }}/>}
       {transaction && <TransactionModal item={transaction} onClose={() => setTransaction(null)} onChanged={() => { setTransaction(null); void load(); }}/>}
       {assetCreateOpen && <AssetCreateModal onClose={() => setAssetCreateOpen(false)} onSaved={() => { setAssetCreateOpen(false); void load(); }}/>}
+      {assetHistory && <AssetHistoryModal asset={assetHistory} onClose={() => setAssetHistory(null)} onChanged={() => void load()}/>}
       {assetTransfer && <AssetTransferModal asset={assetTransfer.asset} type={assetTransfer.type} walletBalance={data?.walletBalance ?? 0} onClose={() => setAssetTransfer(null)} onSaved={() => { setAssetTransfer(null); void load(); }}/>}
     </Page>
   );
@@ -608,7 +622,9 @@ function TransactionListModal({ type, periodLabel, transactions, onClose, onSele
 function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onClose: () => void; onChanged: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const canEdit = ["MANUAL", "DYNA_AI", "OCR"].includes(item.source);
+  const isAssetEntry = item.source === "ACCOUNT" && Boolean(item.assetLinked);
+  const canEdit = ["MANUAL", "DYNA_AI", "OCR"].includes(item.source) || isAssetEntry;
+  const canDelete = item.source !== "ASSET" && (item.source !== "ACCOUNT" || isAssetEntry);
   const [editing, setEditing] = useState(false);
   const [type, setType] = useState(item.type);
   const [category, setCategory] = useState(item.category);
@@ -658,7 +674,7 @@ function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onC
     <button type="button" onClick={cancelEditing} className={buttonClass("secondary")}>Batal</button>
     <button type="button" disabled={busy || !category.trim() || Number(amount) <= 0 || !date} onClick={() => void save()} className={buttonClass("primary")}><Save size={16}/>{busy ? "Menyimpan…" : "Simpan perubahan"}</button>
   </> : <>
-    {item.source !== "ASSET" && <button type="button" disabled={busy} onClick={() => void remove()} className={buttonClass("ghost", "md", "mr-auto text-red-600 dark:text-red-300")}><Trash2 size={16}/>Hapus</button>}
+    {canDelete && <button type="button" disabled={busy} onClick={() => void remove()} className={buttonClass("ghost", "md", "mr-auto text-red-600 dark:text-red-300")}><Trash2 size={16}/>Hapus</button>}
     {canEdit && <button type="button" disabled={busy} onClick={() => setEditing(true)} className={buttonClass("secondary")}><Pencil size={15}/>Edit</button>}
     <button type="button" onClick={onClose} className={buttonClass("primary")}>Tutup</button>
   </>;
@@ -672,8 +688,8 @@ function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onC
     >
       {editing ? (
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Tipe"><select value={type} onChange={(event) => setType(event.target.value as Transaction["type"])} className={fieldClass}><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></Field>
-          <Field label="Nominal"><AmountInput min={1} value={amount} onValueChange={setAmount} placeholder="0" className={fieldClass}/></Field>
+          {!isAssetEntry && <Field label="Tipe"><select value={type} onChange={(event) => setType(event.target.value as Transaction["type"])} className={fieldClass}><option value="EXPENSE">Pengeluaran</option><option value="INCOME">Pemasukan</option></select></Field>}
+          <Field label="Nominal" className={isAssetEntry ? "col-span-2" : undefined}><AmountInput min={1} value={amount} onValueChange={setAmount} placeholder="0" className={fieldClass}/></Field>
           <Field label="Kategori" className="col-span-2"><input value={category} onChange={(event) => setCategory(event.target.value)} className={fieldClass}/></Field>
           <Field label="Tanggal" className="col-span-2"><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass}/></Field>
           <Field label="Catatan" className="col-span-2"><input value={description} onChange={(event) => setDescription(event.target.value)} className={fieldClass}/></Field>
@@ -683,6 +699,7 @@ function TransactionModal({ item, onClose, onChanged }: { item: Transaction; onC
           <p className={`text-3xl font-black tabular-nums ${item.type === "INCOME" ? "text-teal-700 dark:text-teal-300" : ""}`}>{item.type === "INCOME" ? "+" : "−"}{formatRupiah(item.amount)}</p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{formatAppDate(item.date, { dateStyle: "full", timeStyle: "short" })}</p>
           <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm leading-6 dark:bg-white/5">{item.description || "Tidak ada catatan tambahan."}</p>
+          {isAssetEntry && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Tercatat di aset. Mengubah atau menghapusnya ikut menyesuaikan saldo aset.</p>}
           {!canEdit && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{item.source === "ASSET" ? "Transfer aset dikelola dari bagian Aset." : "Catatan yang terhubung ke tabungan atau kredit dikelola dari menu terkait."}</p>}
         </div>
       )}

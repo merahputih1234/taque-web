@@ -20,8 +20,12 @@ const TransactionSchema = z.object({
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorizedResponse();
-  const transactions = await prisma.transaction.findMany({ where: { userId: user.id }, orderBy: { date: "desc" } });
-  return NextResponse.json(transactions.map((t) => ({ ...t, amount: Number(t.amount) })));
+  const transactions = await prisma.transaction.findMany({
+    where: { userId: user.id },
+    orderBy: { date: "desc" },
+    include: { assetTransfer: { select: { id: true } } },
+  });
+  return NextResponse.json(transactions.map(({ assetTransfer, ...t }) => ({ ...t, amount: Number(t.amount), assetLinked: Boolean(assetTransfer) })));
 }
 
 export async function POST(request: NextRequest) {

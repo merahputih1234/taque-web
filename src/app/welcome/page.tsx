@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight, Bell, FileText, MessageCircle, Receipt, ScanLine, Split, TrendingUp, Wallet } from "lucide-react";
 import DynaStage from "@/components/DynaStage";
 import FeedbackForm from "@/components/FeedbackForm";
 import ChatDemo from "./ChatDemo";
+import { AndroidDownload } from "./AndroidDownload";
 import styles from "./welcome.module.css";
 
 const dashboardHref = "/login?callbackUrl=%2F";
@@ -151,6 +153,9 @@ export default function WelcomePage() {
                 Masuk ke dashboard
               </Link>
             </div>
+            <Suspense fallback={null}>
+              <AndroidDownload tone="light" />
+            </Suspense>
             <div className={styles.trust}>
               <span>Data terpisah per akun</span>
               <span>Konfirmasi sebelum mencatat</span>
@@ -320,9 +325,14 @@ export default function WelcomePage() {
         <div className={styles.inner}>
           <h2>Mau mulai lebih rapi mengatur uang?</h2>
           <p>Catat satu transaksi dulu. Selebihnya bisa kamu atur pelan-pelan di TaQue bersama Dyna.</p>
-          <Link href="/register" className={`${styles.btn} ${styles.btnDeep}`}>
-            Buat akun gratis <ArrowRight size={18} aria-hidden />
-          </Link>
+          <div className={styles.finalActions}>
+            <Link href="/register" className={`${styles.btn} ${styles.btnDeep}`}>
+              Buat akun gratis <ArrowRight size={18} aria-hidden />
+            </Link>
+            <Suspense fallback={null}>
+              <AndroidDownload tone="deep" />
+            </Suspense>
+          </div>
         </div>
       </section>
 

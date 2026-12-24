@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     const transactions = await prisma.transaction.findMany({
       where: { userId: user.id, source: { not: "ASSET" }, ...(dateFilter ? { date: dateFilter } : {}) },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      include: { assetTransfer: { select: { id: true } } },
     });
     const totalIncome = transactions.filter((t) => t.type === "INCOME").reduce((sum, t) => sum + Number(t.amount), 0);
     const totalExpense = transactions.filter((t) => t.type === "EXPENSE").reduce((sum, t) => sum + Number(t.amount), 0);
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       })),
       nearestCredit: credits[0] ? { ...credits[0], totalAmount: Number(credits[0].totalAmount), paidAmount: Number(credits[0].paidAmount) } : null,
       prioritySaving: goals[0] ? { ...goals[0], targetAmount: Number(goals[0].targetAmount), currentAmount: Number(goals[0].currentAmount) } : null,
-      transactions: transactions.map((t) => ({ ...t, amount: Number(t.amount) })),
+      transactions: transactions.map(({ assetTransfer, ...t }) => ({ ...t, amount: Number(t.amount), assetLinked: Boolean(assetTransfer) })),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal memuat dashboard.";
