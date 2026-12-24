@@ -22,6 +22,40 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
   const desktopItems = isAdmin ? [...items, websiteItem, adminItem] : [...items, websiteItem];
   const mobileItems = [items[0], items[1], items[3], items[2], items[4], items[5], ...(isAdmin ? [adminItem] : [])];
 
+  const chatAt = mobileItems.findIndex((item) => item.href === "/chat");
+  const renderMobileItem = ({ href, label, mobileLabel, icon: Icon }: (typeof mobileItems)[number]) => {
+    const active = pathname === href || (href !== "/" && pathname.startsWith(href));
+    const featured = href === "/chat";
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl text-[9px] font-bold transition-colors ${
+          featured ? "-translate-y-2 py-0 text-[10px]" : "py-1"
+        } ${
+          active ? "text-[#26135c] dark:text-white" : "text-[#9a90b5]"
+        }`}
+      >
+        {featured ? (
+          <span className="relative grid h-14 w-12 place-items-center">
+            <span aria-hidden className={`hex-badge absolute inset-0 ${active ? "bg-[#f59a2a]" : "bg-[#17aeb4]"}`} />
+            <span className="taque-mobile-featured absolute inset-[3px] grid place-items-center text-white">
+              <Icon size={22} strokeWidth={2.5} />
+            </span>
+          </span>
+        ) : (
+          <span className={`grid size-8 place-items-center rounded-xl ${active ? "bg-[#f4f0fd] text-[#26135c] dark:bg-white/10 dark:text-white" : ""}`}>
+            <Icon size={18} strokeWidth={active ? 2.5 : 2} />
+          </span>
+        )}
+        <span className="truncate">{mobileLabel}</span>
+        {active && !featured && <span aria-hidden className="h-1 w-4 rounded-full bg-[#f59a2a]" />}
+      </Link>
+    );
+  };
+
   return (
     <>
       <aside className="taque-sidebar fixed inset-y-0 left-0 z-30 hidden w-60 flex-col px-4 py-5 md:flex">
@@ -59,39 +93,11 @@ export default function AppNavigation({ isAdmin }: { isAdmin: boolean }) {
         </div>
       </aside>
 
-      <nav aria-label="Navigasi bawah" className={`mobile-app-nav fixed inset-x-0 bottom-0 z-30 grid ${isAdmin ? "grid-cols-7" : "grid-cols-6"} border-t border-[#ece6f8] bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),7px)] pt-1.5 shadow-[0_-10px_30px_-24px_rgba(38,19,92,.6)] backdrop-blur dark:border-[#33265f] dark:bg-[#1d1242]/95 md:hidden`}>
-        {mobileItems.map(({ href, label, mobileLabel, icon: Icon }) => {
-          const active = pathname === href || (href !== "/" && pathname.startsWith(href));
-          const featured = href === "/chat";
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-label={label}
-              aria-current={active ? "page" : undefined}
-              className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl text-[9px] font-bold transition-colors ${
-                featured ? "-translate-y-2 py-0 text-[10px]" : "py-1"
-              } ${
-                active ? "text-[#26135c] dark:text-white" : "text-[#9a90b5]"
-              }`}
-            >
-              {featured ? (
-                <span className="relative grid h-14 w-12 place-items-center">
-                  <span aria-hidden className={`hex-badge absolute inset-0 ${active ? "bg-[#f59a2a]" : "bg-[#17aeb4]"}`} />
-                  <span className="taque-mobile-featured absolute inset-[3px] grid place-items-center text-white">
-                    <Icon size={22} strokeWidth={2.5} />
-                  </span>
-                </span>
-              ) : (
-                <span className={`grid size-8 place-items-center rounded-xl ${active ? "bg-[#f4f0fd] text-[#26135c] dark:bg-white/10 dark:text-white" : ""}`}>
-                  <Icon size={18} strokeWidth={active ? 2.5 : 2} />
-                </span>
-              )}
-              <span className="truncate">{mobileLabel}</span>
-              {active && !featured && <span aria-hidden className="h-1 w-4 rounded-full bg-[#f59a2a]" />}
-            </Link>
-          );
-        })}
+      {/* Chat always sits in the middle: the items before and after it share equal halves. */}
+      <nav aria-label="Navigasi bawah" className="mobile-app-nav fixed inset-x-0 bottom-0 z-30 flex border-t border-[#ece6f8] bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),7px)] pt-1.5 shadow-[0_-10px_30px_-24px_rgba(38,19,92,.6)] backdrop-blur dark:border-[#33265f] dark:bg-[#1d1242]/95 md:hidden">
+        <div className="flex min-w-0 flex-[3]">{mobileItems.slice(0, chatAt).map(renderMobileItem)}</div>
+        <div className="flex min-w-0 flex-1">{renderMobileItem(mobileItems[chatAt])}</div>
+        <div className="flex min-w-0 flex-[3]">{mobileItems.slice(chatAt + 1).map(renderMobileItem)}</div>
       </nav>
     </>
   );
