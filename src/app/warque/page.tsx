@@ -64,6 +64,30 @@ const faqs = [
   { q: "Data pembayarannya dikirim ke mana?", a: "Tidak dikirim ke server mana pun. Catatannya hanya ada di HP kamu, jadi ikut terhapus kalau aplikasinya dihapus." },
 ];
 
+// Amounts for the example of the app's default sentence.
+const SAID = ["lima belas ribu", "dua puluh lima ribu", "seratus ribu"];
+
+function Announcement() {
+  return (
+    <div className={styles.said}>
+      <span className={styles.wave} aria-hidden>
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <p data-says>
+        {SAID.map((amount, index) => (
+          <span key={amount} aria-hidden={index > 0}>
+            “WarQue. QRIS masuk, {amount} rupiah.”
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
 function Downloads() {
   return (
     <div className={styles.downloads}>
@@ -88,7 +112,7 @@ export default function WarquePage() {
         <Link href="/welcome">Ke TaQue</Link>
       </header>
 
-      <section className={styles.inner}>
+      <section className={`${styles.inner} ${styles.hero}`}>
         <Image
           src="/warque/banner.png"
           alt="WarQue mengucapkan: QRIS masuk, lima belas ribu rupiah"
@@ -99,6 +123,7 @@ export default function WarquePage() {
           className={styles.banner}
         />
         <h1>QRIS masuk, warungmu langsung dengar.</h1>
+        <Announcement />
         <p className={styles.lede}>Aplikasi Android untuk warung. Pembayaran dibacakan, dicatat, dan direkap dari HP yang sudah kamu pakai.</p>
         <Downloads />
         <p className={styles.meta}>Android 8 ke atas · Gratis · Versi 1.2 tidak bisa dipasang menimpa 1.3</p>

@@ -28,3 +28,87 @@
 .columns details p { margin-top: 8px; }
 .footer { padding: 32px 16px 48px; text-align: center; background: var(--yellow); border-top: 6px solid var(--navy); }
 .footer p { margin-top: 20px; font-size: 14px; }
+
+/* The example announcement. Without motion only its first sentence shows. */
+.said { display: flex; align-items: center; justify-content: center; gap: 12px; width: fit-content; max-width: 100%; margin: 18px auto 0; padding: 12px 20px; background: #fff; border: 3px solid var(--navy); border-radius: 28px; font-weight: 800; line-height: 1.35; }
+.said p { display: grid; }
+.said p span { grid-area: 1 / 1; }
+.said p span + span { opacity: 0; }
+.wave { display: flex; flex: none; align-items: center; gap: 3px; height: 26px; }
+.wave i { width: 4px; height: 100%; border-radius: 2px; background: var(--red); scale: 1 0.4; }
+
+/* All motion is for visitors who have not asked for less of it. `translate` and `scale`
+   leave `transform` free for the pressed button. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero > * { animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .hero > :nth-child(2) { animation-delay: 120ms; }
+  .hero > :nth-child(3) { animation-delay: 220ms; }
+  .hero > :nth-child(4) { animation-delay: 300ms; }
+  .hero > :nth-child(5) { animation-delay: 380ms; }
+  .hero > :nth-child(6) { animation-delay: 480ms; }
+
+  .logo { animation: ring 6s ease-in-out 1s infinite; }
+  .wave i { animation: wave 900ms ease-in-out infinite; }
+  .wave i:nth-child(2) { animation-delay: -600ms; }
+  .wave i:nth-child(3) { animation-delay: -300ms; }
+  .wave i:nth-child(4) { animation-delay: -750ms; }
+  .wave i:nth-child(5) { animation-delay: -150ms; }
+  .said p span { animation: say 9s ease-in-out infinite; }
+  .said p span:nth-child(2) { animation-delay: 3s; }
+  .said p span:nth-child(3) { animation-delay: 6s; }
+
+  /* Version 1.3, the recommended one, asks for attention now and then. */
+  .choice:first-child .download { animation: nudge 3.5s ease-in-out 2s infinite; }
+  .columns details[open] p { animation: drop 250ms ease-out; }
+
+  /* Cards and screenshots arrive as they are scrolled into view. Browsers without
+     scroll timelines just show them. */
+  @supports (animation-timeline: view()) {
+    .features li,
+    .shots figure,
+    .steps li,
+    .columns details {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .features li:nth-child(even),
+    .shots figure:nth-child(3n + 2) { animation-range: entry 10% entry 75%; }
+    .shots figure:nth-child(3n) { animation-range: entry 20% entry 90%; }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .shots img { transition: translate 200ms ease, box-shadow 200ms ease; }
+  .shots a:hover img { translate: 0 -8px; box-shadow: 0 16px 28px rgb(20 40 107 / 0.25); }
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 24px; }
+}
+@keyframes reveal {
+  from { opacity: 0; translate: 0 36px; scale: 0.96; }
+}
+@keyframes drop {
+  from { opacity: 0; translate: 0 -6px; }
+}
+@keyframes say {
+  0% { opacity: 0; translate: 0 8px; }
+  4%, 30% { opacity: 1; translate: 0 0; }
+  34%, 100% { opacity: 0; translate: 0 -8px; }
+}
+@keyframes wave {
+  0%, 100% { scale: 1 0.3; }
+  50% { scale: 1 1; }
+}
+@keyframes ring {
+  0%, 84%, 100% { rotate: 0deg; }
+  87% { rotate: -5deg; }
+  90% { rotate: 4deg; }
+  93% { rotate: -3deg; }
+  96% { rotate: 1deg; }
+}
+@keyframes nudge {
+  0%, 70%, 100% { scale: 1; }
+  82% { scale: 1.05; }
+}
