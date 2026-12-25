@@ -41,6 +41,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
     "/verify-email",
     "/forgot-password",
     "/welcome",
+    "/warque",
     "/kebijakan-privasi",
     "/ketentuan-penggunaan",
   ].includes(pathname);

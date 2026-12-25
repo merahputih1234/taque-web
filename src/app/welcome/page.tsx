@@ -136,6 +136,7 @@ export default function WelcomePage() {
             <a href="#aplikasi">Aplikasi</a>
             <a href="#faq">FAQ</a>
             <a href="#masukan">Masukan</a>
+            <Link href="/warque">WarQue</Link>
           </nav>
           <div className={styles.headerActions}>
             <Link href={dashboardHref} className={styles.login}>
@@ -366,6 +367,7 @@ export default function WelcomePage() {
             <Link href="/kebijakan-privasi">Kebijakan Privasi</Link>
             <Link href="/ketentuan-penggunaan">Ketentuan Penggunaan</Link>
             <a href="#masukan">Kirim masukan</a>
+            <Link href="/warque">WarQue, untuk warung</Link>
           </nav>
           <p>© TaQue · Catat, menabung, dan pantau bareng Dyna</p>
         </div>
